@@ -31,7 +31,7 @@ h1{flex:1;margin:0;font-size:clamp(30px,8vw,44px);line-height:1.05;font-weight:7
 .ring.solid{background:var(--ink);border-color:var(--ink);color:var(--dark)}
 .cap{flex:none;height:44px;padding:0 18px;border:2px solid var(--line);border-radius:99px;background:none;font-size:15px;font-weight:600}
 .bar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:14px;flex-wrap:wrap}
-.cards{display:inline-flex;align-items:center;color:inherit;text-decoration:none;height:44px;padding:0 16px;border:2px solid var(--line);border-radius:99px;background:none;font-size:15px;font-weight:600}
+.cards{display:inline-flex;align-items:center;white-space:nowrap;color:inherit;text-decoration:none;height:44px;padding:0 16px;border:2px solid var(--line);border-radius:99px;background:none;font-size:15px;font-weight:600}
 .seg{display:inline-flex;padding:3px;border-radius:99px;background:var(--faint)}
 .seg button{height:38px;padding:0 18px;border:0;border-radius:99px;background:none;font-size:15px;font-weight:600;color:var(--sub)}
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--dark)}
@@ -102,6 +102,19 @@ td:nth-child(2){color:var(--ink)}
 .clear{margin-top:12px;height:40px;padding:0 16px;border:2px solid var(--line);border-radius:99px;background:none;font-size:14px;font-weight:600;color:var(--sub)}
 .clear.sure{border-color:var(--hot);color:var(--hot)}
 @view-transition{navigation:auto}
+.new line,.new circle{animation-delay:var(--d,0s)}
+.flama{opacity:0;transform-box:fill-box;transform-origin:50% 100%}
+.new .flama{animation:flama 1s ease-out calc(var(--d,0s) + .2s) both}
+@keyframes flama{0%{opacity:0;transform:scale(.2)}20%{opacity:1;transform:scale(1.35,1.5)}40%{transform:scale(1,1.1)}60%{opacity:1;transform:scale(1.15,1.35)}100%{opacity:0;transform:scale(.4,.5)}}
+.vuela{position:fixed;left:0;top:0;width:78px;height:121px;margin:-60px 0 0 -39px;pointer-events:none;z-index:7;transform-style:preserve-3d;will-change:transform}
+.vuela img{position:absolute;inset:0;width:100%;height:100%;border-radius:5px;background:#faf9f6;box-shadow:0 8px 20px #000a;-webkit-backface-visibility:hidden;backface-visibility:hidden}
+.vuela img+img{transform:rotateY(180deg)}
+.onda{position:fixed;width:80px;height:80px;margin:-40px 0 0 -40px;border-radius:50%;border:4px solid var(--hot);pointer-events:none;z-index:6}
+.abanico{position:relative;width:34px;height:30px;margin:0 8px 0 -4px;flex:none}
+.abanico img{position:absolute;left:8px;top:1px;width:18px;height:28px;border-radius:2px;box-shadow:0 1px 3px #000a;transform-origin:50% 110%}
+.abanico img:nth-child(1){transform:rotate(-24deg)}
+.abanico img:nth-child(3){transform:rotate(24deg)}
+@media (max-width:430px){.bar{gap:8px}.seg button{padding:0 12px}.cards{padding:0 13px 0 12px;font-size:14px}.abanico{margin:0 5px 0 -5px}}
 .fiesta{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:5}
 .fiesta img{position:absolute;top:-170px;width:84px;border-radius:6px;box-shadow:0 6px 16px #0009}
 .canto{position:fixed;inset:0;display:grid;place-content:center;text-align:center;pointer-events:none;z-index:6;font-weight:800;line-height:1;font-size:clamp(46px,15vw,96px);color:var(--ink);text-shadow:0 4px 30px #000,0 0 6px #000}
@@ -123,7 +136,7 @@ td:nth-child(2){color:var(--ink)}
       <button data-act="max" data-m="15" aria-pressed="false">A 15</button>
       <button data-act="max" data-m="30" aria-pressed="true">A 30</button>
     </div>
-    <a class="cards" href="/cartas/">Valor de las cartas</a>
+    <a class="cards" href="/cartas/"><span class="abanico" id="abanico" aria-hidden="true"><img src="/cartas/img/7-espada.webp" alt=""><img src="/cartas/img/1-basto.webp" alt=""><img src="/cartas/img/1-espada.webp" alt=""></span>Valor de las cartas</a>
   </div>
   <p class="hint" id="hint"></p>
   <div class="board" id="board"></div>
@@ -146,6 +159,7 @@ td:nth-child(2){color:var(--ink)}
     <h2>Opciones</h2>
     <div class="opt" id="wakeRow" hidden><div>Pantalla siempre prendida<span>Mientras tengas la página abierta</span></div><button class="sw" id="wake" role="switch" aria-checked="false" aria-label="Pantalla siempre prendida"></button></div>
     <div class="opt" id="buzzRow" hidden><div>Vibrar al anotar<span>En los celulares que lo permiten</span></div><button class="sw" id="buzz" role="switch" aria-checked="true" aria-label="Vibrar al anotar"></button></div>
+    <div class="opt"><div>Animaciones<span>Cartas que vuelan al anotar y al ganar</span></div><button class="sw" id="fx" role="switch" aria-checked="true" aria-label="Animaciones"></button></div>
     <p class="tip">Tocá el nombre de un equipo para cambiarlo. Para tenerlo como app, en el iPhone tocá Compartir y después "Agregar a inicio".</p>
   </section>
 </main>
@@ -195,7 +209,7 @@ td:nth-child(2){color:var(--ink)}
   const group = (n, k, from) => {
     const line = ([x1, y1, x2, y2], on, isNew) => {
       const len = Math.hypot(x2 - x1, y2 - y1).toFixed(1);
-      const head = on ? `<circle cx="${x2}" cy="${y2}" r="6.5" fill="var(--hot)"/>` : "";
+      const head = on ? `<circle cx="${x2}" cy="${y2}" r="6.5" fill="var(--hot)"/>${isNew ? `<g transform="translate(${x2} ${y2})"><path class="flama" d="M0 4C-9 4-11-5-6-12C-4-9-3-9-2-11C-3-18 0-23 4-27C4-19 11-14 10-5C9 2 5 4 0 4Z" fill="#FFB52E"/></g>` : ""}` : "";
       return `<g class="${isNew ? "new" : ""}" style="--len:${len}"><line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${on ? "var(--ink)" : "var(--faint)"}" stroke-width="${on ? 8 : 7}" stroke-dasharray="${len}"/>${head}</g>`;
     };
     const parts = STICKS.map((st, idx) => {
@@ -252,10 +266,11 @@ td:nth-child(2){color:var(--ink)}
   };
 
   // ---------- Festejos ----------
-  const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const less = matchMedia("(prefers-reduced-motion: reduce)");
+  const calm = () => less.matches || prefs.fx === false;
   // Al ganar llueven cartas
   const fiesta = () => {
-    if (calm) return;
+    if (calm()) return;
     const box = document.createElement("div"), w = innerWidth, h = innerHeight;
     box.className = "fiesta"; box.setAttribute("aria-hidden", "true");
     const palos = ["espada", "basto", "oro", "copa"], nums = [1, 2, 3, 4, 5, 6, 7, 10, 11, 12];
@@ -272,29 +287,112 @@ td:nth-child(2){color:var(--ink)}
     Promise.allSettled(falls).then(() => box.remove());
   };
   // Cuando se canta por voz, el canto aparece en grande
-  const cantar = (what, by) => {
+  const cantar = (what, by, small) => {
     document.querySelector(".canto")?.remove();
     const el = document.createElement("div");
     el.className = "canto"; el.setAttribute("aria-hidden", "true");
-    el.innerHTML = `¡${esc(what[0].toUpperCase() + what.slice(1))}!<b>+${by}</b>`;
+    el.innerHTML = `¡${esc(what[0].toUpperCase() + what.slice(1))}!${by ? `<b>+${by}</b>` : ""}`;
+    if (small) el.style.fontSize = "clamp(38px,11vw,76px)";
     document.body.append(el);
-    el.animate(calm ? [{ opacity: 1 }, { opacity: 1 }] : [{ transform: "scale(2.4) rotate(-10deg)", opacity: 0 }, { transform: "scale(.94) rotate(-4deg)", opacity: 1, offset: .16 }, { transform: "scale(1) rotate(-4deg)", opacity: 1, offset: .22 }, { transform: "scale(1.03) rotate(-4deg)", opacity: 1, offset: .8 }, { transform: "scale(1.2) rotate(-4deg)", opacity: 0 }], { duration: 1300, easing: "ease-out" }).finished.then(() => el.remove(), () => {});
+    el.animate(calm() ? [{ opacity: 1 }, { opacity: 1 }] : [{ transform: "scale(2.4) rotate(-10deg)", opacity: 0 }, { transform: "scale(.94) rotate(-4deg)", opacity: 1, offset: .16 }, { transform: "scale(1) rotate(-4deg)", opacity: 1, offset: .22 }, { transform: "scale(1.03) rotate(-4deg)", opacity: 1, offset: .8 }, { transform: "scale(1.2) rotate(-4deg)", opacity: 0 }], { duration: 1300, easing: "ease-out" }).finished.then(() => el.remove(), () => {});
+  };
+
+  const PALOS = ["espada", "basto", "oro", "copa"];
+  const azar = m => m[Math.floor(Math.random() * m.length)];
+  const mid = el => { const r = el?.getBoundingClientRect(); return r && r.width ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : { x: innerWidth / 2, y: innerHeight + 90 }; };
+  const col = k => $("board").children[k === "a" ? 0 : 1];
+  const carta = n => {
+    const el = document.createElement("div");
+    el.className = "vuela"; el.setAttribute("aria-hidden", "true");
+    for (const f of [`${n}-${azar(PALOS)}`, "dorso"]) { const im = new Image(); im.onerror = () => el.remove(); im.src = `/cartas/img/${f}.webp`; im.alt = ""; el.append(im); }
+    document.body.append(el);
+    return el;
+  };
+  const at = (p, rest) => `translate(${p.x}px,${p.y}px) ${rest}`;
+  const luego = (an, f) => an.finished.then(f, () => {});
+
+  // Sumar: la carta sale del botón, se da vuelta y pega en el número
+  const tirar = (k, by, from, prev, to) => {
+    if (document.querySelectorAll(".vuela").length > 5) return;
+    const el = carta(by < 8 ? by : 12), goal = mid(col(k).querySelector(".num")), tilt = (Math.random() - .5) * 30;
+    const top = { x: (from.x + goal.x) / 2 + (k === "a" ? 34 : -34), y: Math.min(from.y, goal.y + 90) - 40 };
+    luego(el.animate([
+      { transform: at(from, "rotate(0deg) rotateY(180deg) scale(.45)"), easing: "cubic-bezier(.2,.7,.4,1)" },
+      { transform: at(top, `rotate(${-tilt}deg) rotateY(20deg) scale(1.35)`), offset: .6, easing: "cubic-bezier(.7,0,1,.7)" },
+      { transform: at(goal, `rotate(${tilt}deg) rotateY(0deg) scale(.8)`) },
+    ], { duration: 430, fill: "both" }), () => {
+      const c = col(k), num = c.querySelector(".num");
+      const o = document.createElement("div");
+      o.className = "onda"; o.style.left = goal.x + "px"; o.style.top = goal.y + "px";
+      document.body.append(o);
+      luego(o.animate([{ transform: "scale(.4)", opacity: 1 }, { transform: "scale(1.9)", opacity: 0 }], { duration: 420, easing: "ease-out" }), () => o.remove());
+      num.animate([{ transform: "scale(1)" }, { transform: "scale(1.38) rotate(-4deg)" }, { transform: "scale(.94)" }, { transform: "none" }], { duration: 340, easing: "ease-out" });
+      $("board").animate([{ transform: "none" }, { transform: "translate(-3px,3px)" }, { transform: "translate(3px,-2px)" }, { transform: "none" }], 170);
+      luego(el.animate([{ transform: at(goal, `rotate(${tilt}deg) scale(.8)`), opacity: 1 }, { transform: at({ x: goal.x + (k === "a" ? -70 : 70), y: goal.y - 50 }, `rotate(${tilt * 4}deg) scale(.5)`), opacity: 0 }], { duration: 300, delay: 60, easing: "ease-in", fill: "both" }), () => el.remove());
+      // cuadrado de cinco completo
+      c.querySelectorAll(".row svg").forEach((g, n) => {
+        if (prev < (n + 1) * 5 && to >= (n + 1) * 5) g.animate([{ transform: "none", filter: "drop-shadow(0 0 0 #FF6A4D00)" }, { transform: "scale(1.16) rotate(4deg)", filter: "drop-shadow(0 0 10px #FF6A4D)" }, { transform: "none", filter: "drop-shadow(0 0 0 #FF6A4D00)" }], { duration: 620, delay: 260, easing: "ease-in-out" });
+      });
+    });
+  };
+  // Restar: la carta se cae del número
+  const caer = k => {
+    const el = carta(1), p = mid(col(k).querySelector(".num"));
+    luego(el.animate([{ transform: at(p, "scale(.6)"), opacity: 1 }, { transform: at({ x: p.x + (k === "a" ? -30 : 30), y: innerHeight + 140 }, "rotate(150deg) rotateY(160deg) scale(.9)"), opacity: 1 }], { duration: 620, easing: "cubic-bezier(.5,-.25,.9,.7)" }), () => el.remove());
+  };
+  // Otra partida: se mezcla el mazo y se reparte
+  const mezclar = () => {
+    const c = { x: innerWidth / 2, y: Math.min(innerHeight * .42, 360) }, N = 12;
+    for (let n = 0; n < N; n++) {
+      const el = carta(1), side = n % 2 ? 1 : -1, b = " rotateY(180deg)", pile = { x: c.x, y: c.y - n * 1.5 };
+      el.style.zIndex = 7 + n;
+      if (n) el.querySelectorAll("img").forEach(im => { im.style.boxShadow = "0 1px 3px #0006"; });
+      const out = n >= N - 6 ? { x: c.x + side * innerWidth * .3, y: innerHeight + 160 } : { x: c.x, y: -170 };
+      luego(el.animate([
+        { transform: at({ x: c.x, y: -150 }, "rotate(0deg)" + b), offset: 0 },
+        { transform: at(pile, "rotate(0deg)" + b), offset: .2 },
+        { transform: at({ x: c.x + side * 62, y: c.y - n * 1.5 }, `rotate(${side * 13}deg)` + b), offset: .36 },
+        { transform: at({ x: c.x + side * 22, y: c.y - 26 - n * 2 }, `rotate(${side * 7}deg)` + b), offset: .42 + n * .012 },
+        { transform: at(pile, "rotate(0deg)" + b), offset: .6 + n * .008 },
+        { transform: at(pile, "rotate(0deg)" + b), offset: .7 + (N - n) * .008 },
+        { transform: at(out, `rotate(${side * 100}deg)` + b), offset: 1 },
+      ], { duration: 1500, easing: "ease-in-out", fill: "both" }), () => el.remove());
+    }
+  };
+  // Al entrar: se acomoda el tablero, se arman los fósforos y se abre el abanico
+  const entrada = () => {
+    if (calm()) return;
+    [...$("board").children, ...$("pad").children].forEach((el, n) => el.animate([{ transform: "translateY(26px)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 420, delay: n * 60, easing: "cubic-bezier(.2,.8,.25,1)", fill: "backwards" }));
+    for (const k of ["a", "b"]) [...col(k).querySelectorAll(".row svg g")].filter(g => g.querySelector("circle")).forEach((g, n) => g.animate([{ opacity: 0, transform: "translate(0,-14px)" }, { opacity: 1, transform: "none" }], { duration: 220, delay: 200 + n * 28, fill: "backwards" }));
+    [...$("abanico").children].forEach((im, n) => im.animate([{ transform: "translateY(-40px) rotate(180deg)", opacity: 0 }, { transform: "rotate(0deg)", opacity: 1, offset: .55 }, { transform: `rotate(${(n - 1) * 34}deg)`, offset: .8 }, { transform: `rotate(${(n - 1) * 24}deg)` }], { duration: 800, delay: 250 + n * 90, easing: "ease-out", fill: "backwards" }));
+    // deja listas las cartas que más se usan
+    setTimeout(() => ["dorso", ...PALOS.flatMap(p => [1, 2, 3].map(n => `${n}-${p}`))].forEach(f => { new Image().src = `/cartas/img/${f}.webp`; }), 900);
   };
 
   const act = (a, d) => {
-    const i = info();
+    const i = info(), fx = [];
+    const move = !calm();
     if (a === "add") {
       if (i.win) return;
       const k = d.k === "b" ? "b" : "a", by = +d.by || 1, to = Math.min(i.max, i.p[k] + by);
       if (to === i.p[k]) return;
-      push(); s[k] = to; last = { k, from: i.p[k], to }; bumped = k; buzz(to === i.max ? [30, 60, 30] : 12); if (to === i.max) fiesta();
+      push(); s[k] = to; last = { k, from: i.p[k], to }; buzz(to === i.max ? [30, 60, 30] : 12);
+      if (move) {
+        const btn = d.voz ? $("mic") : document.querySelector(`#pad [data-act=add][data-k=${k}][data-by="${by}"]`), from = mid(btn), prev = i.p[k];
+        fx.push(() => tirar(k, by, from, prev, to));
+        if (to === i.max) fx.push(() => setTimeout(fiesta, 380));
+        else if (i.max === 30 && prev < 15 && to >= 15 && !d.canto) fx.push(() => setTimeout(() => cantar("a las buenas", 0, true), 420));
+      } else bumped = k;
     } else if (a === "sub") {
       const k = d.k === "b" ? "b" : "a";
       if (i.p[k] === 0) return;
       push(); s[k] = i.p[k] - 1; bumped = k; buzz(8);
+      if (move && !d.voz) fx.push(() => caer(k));
     } else if (a === "otra") {
       if (i.fresh) return;
       push(); s.won = i.won; s.a = 0; s.b = 0; s.gid = rid();
+      document.querySelector(".fiesta")?.remove();
+      if (move) fx.push(mezclar);
     } else if (a === "max") {
       const m = +d.m === 15 ? 15 : 30;
       if (!i.fresh || m === i.max) return;
@@ -306,7 +404,9 @@ td:nth-child(2){color:var(--ink)}
       if (!prev) return;
       s = clean(JSON.parse(prev)) || s;
     } else return;
+    $("board").style.setProperty("--d", move ? ".4s" : "0s");
     render();
+    fx.forEach(f => f());
   };
 
   document.addEventListener("click", e => {
@@ -351,6 +451,8 @@ td:nth-child(2){color:var(--ink)}
     b.setAttribute("aria-checked", String(prefs.buzz !== false));
     b.addEventListener("click", () => { prefs.buzz = prefs.buzz === false; savePrefs(); b.setAttribute("aria-checked", String(prefs.buzz !== false)); buzz(12); });
   }
+  $("fx").setAttribute("aria-checked", String(prefs.fx !== false));
+  $("fx").addEventListener("click", () => { prefs.fx = prefs.fx === false; savePrefs(); $("fx").setAttribute("aria-checked", String(prefs.fx !== false)); });
   if ("serviceWorker" in navigator && location.protocol === "https:" && !window.claude) navigator.serviceWorker.register("/sw.js").catch(() => {});
 
   // ---------- Historial ----------
@@ -429,8 +531,8 @@ td:nth-child(2){color:var(--ink)}
   function run(cmd) {
     if (cmd.a === "undo") act("undo", {});
     else if (cmd.a === "otra") act("otra", {});
-    else if (cmd.a === "add") { if (cmd.what && !info().win) cantar(cmd.what, cmd.by); act("add", { k: cmd.k, by: String(cmd.by) }); }
-    else if (cmd.a === "minus") { for (let n = 0; n < cmd.by; n++) act("sub", { k: cmd.k }); }
+    else if (cmd.a === "add") { if (cmd.what && !info().win) cantar(cmd.what, cmd.by); act("add", { k: cmd.k, by: String(cmd.by), voz: true, canto: !!cmd.what }); }
+    else if (cmd.a === "minus") { for (let n = 0; n < cmd.by; n++) act("sub", { k: cmd.k, voz: true }); }
   }
   const heard = $("heard");
   const handle = alts => {
@@ -499,6 +601,7 @@ td:nth-child(2){color:var(--ink)}
     }
     if (got) s = got;
     render();
+    entrada();
     try { localStorage.removeItem(KEY + "-room"); } catch (e) {}
   };
 

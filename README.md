@@ -8,6 +8,7 @@ Anotador de truco para el celular, con el mismo diseño que el widget de iPhone:
 - Historial de partidas con las ganadas del mes.
 - Tabla de cuánto vale cada canto.
 - Pantalla aparte (`/cartas/`) con el valor de las cartas para el truco y el envido, con las cartas dibujadas. Tiene una mesa animada: en truco se tiran dos cartas y se ve cuál mata, y en envido se reparte una mano y se cuenta el tanto.
+- Al anotar, una carta vuela del botón al número y se prende el fósforo; al empezar otra partida se mezcla el mazo. Se apaga en Opciones.
 - Al ganar llueven cartas, y los cantos anotados por voz aparecen en grande. Respeta la opción de reducir movimiento.
 - Pantalla siempre prendida, vibración y se instala como app.
 
