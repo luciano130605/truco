@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Anotador de truco</title>
+<meta name="claude:search" content="Anotador de truco para dos equipos, Nosotros y Ellos, con los puntos dibujados como fósforos en cuadrados de cinco. Se juega a 15 o a 30, con malas y buenas, botones para sumar uno, dos o tres puntos, restar, deshacer y empezar otra partida. Se puede anotar dictando con el micrófono del teclado y ver el historial de partidas. Fondo oscuro con detalles naranjas, pensado para el celular, y guarda la partida en el navegador. Incluye una tabla de cuánto vale cada canto y un botón con el valor de las cartas para el truco y el envido.">
+<meta name="theme-color" content="#121212">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Truco">
+<meta name="description" content="Anotador de truco con fósforos, a 15 o a 30, para el celular.">
+<style>
+:root{color-scheme:dark;--ink:#F4F4F0;--sub:#F4F4F099;--line:#F4F4F066;--faint:#F4F4F026;--dark:#111;--hot:#FF6A4D}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{min-height:100%;background:#121212}
+body{margin:0;min-height:100%;background:linear-gradient(#232323,#121212 70%) no-repeat #121212;color:var(--ink);font:16px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","Inter",system-ui,sans-serif;-webkit-tap-highlight-color:transparent;overflow-x:clip}
+main{max-width:760px;margin:0 auto;padding:max(20px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(28px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+button{font-family:inherit;color:inherit;cursor:pointer;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+button:focus-visible{outline:3px solid var(--hot);outline-offset:3px}
+header{display:flex;align-items:center;gap:10px}
+h1{flex:1;margin:0;font-size:clamp(30px,8vw,44px);line-height:1.05;font-weight:700;letter-spacing:-.01em}
+.ring{flex:none;width:44px;height:44px;border-radius:50%;border:2px solid var(--line);background:none;display:grid;place-items:center;padding:0}
+.ring svg{width:20px;height:20px}
+.ring:disabled{opacity:.3;cursor:default}
+.ring.solid{background:var(--ink);border-color:var(--ink);color:var(--dark)}
+.cap{flex:none;height:44px;padding:0 18px;border:2px solid var(--line);border-radius:99px;background:none;font-size:15px;font-weight:600}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:14px;flex-wrap:wrap}
+.cards{height:44px;padding:0 16px;border:2px solid var(--line);border-radius:99px;background:none;font-size:15px;font-weight:600}
+.seg{display:inline-flex;padding:3px;border-radius:99px;background:var(--faint)}
+.seg button{height:38px;padding:0 18px;border:0;border-radius:99px;background:none;font-size:15px;font-weight:600;color:var(--sub)}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--dark)}
+.seg.locked button:not([aria-pressed=true]){opacity:.45;cursor:default}
+.hint{margin:8px 0 0;font-size:13px;color:var(--sub);min-height:18px}
+.board{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(16px,6vw,48px);margin-top:22px}
+.top{display:flex;align-items:flex-start;gap:8px;min-height:64px}
+.who{flex:1}
+.name{display:block;max-width:100%;padding:0;border:0;background:none;font-size:17px;font-weight:600;text-align:start;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.who input{width:100%;height:32px;padding:0 10px;border:2px solid var(--hot);border-radius:10px;background:#0c0c0c;color:var(--ink);font-family:inherit;font-size:16px;font-weight:600}
+.who span{font-size:13px;color:var(--sub)}
+.who span.win{color:var(--hot);font-weight:600}
+.num{font-size:clamp(44px,13vw,64px);line-height:.95;font-weight:700;font-variant-numeric:tabular-nums}
+.num.win{color:var(--hot)}
+.num.bump{animation:bump .25s ease-out}
+@keyframes bump{40%{transform:scale(1.12)}}
+.lose .blk,.lose .num{opacity:.4}
+.blk{margin-top:14px}
+.blk p{margin:0 0 6px;font-size:13px;color:var(--sub)}
+.blk p.on{color:var(--ink);font-weight:600}
+.row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(6px,2.5vw,14px)}
+.row svg{display:block;width:100%;height:auto;overflow:visible}
+.row line{stroke-linecap:round}
+.new line,.new circle{animation:draw .35s ease-out both}
+@keyframes draw{from{stroke-dashoffset:var(--len);opacity:.2}to{stroke-dashoffset:0;opacity:1}}
+.pad{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(16px,6vw,48px);margin-top:24px}
+.btns{display:grid;grid-template-columns:minmax(0,1fr) 52px;gap:8px}
+.pill{height:56px;border:0;border-radius:99px;background:var(--ink);color:var(--dark);font-size:19px;font-weight:700}
+.btns .ring{width:52px;height:56px;border-radius:99px}
+.more{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.more button{height:44px;border:2px solid var(--line);border-radius:99px;background:none;font-size:16px;font-weight:600}
+.winrow{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) 56px;gap:8px}
+.winrow .ring{width:56px;height:56px}
+.tally{margin:18px 0 0;font-size:15px;color:var(--sub);text-align:center;min-height:21px}
+.tally b{color:var(--ink);font-weight:600}
+section{margin-top:36px;padding-top:22px;border-top:1px solid var(--faint)}
+h2{margin:0 0 6px;font-size:17px;font-weight:600}
+.vals{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));column-gap:40px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+caption{text-align:start;padding:14px 0 4px;font-size:13px;color:var(--sub);font-weight:600}
+th{text-align:end;font-size:13px;font-weight:600;color:var(--sub);padding:6px 0 6px 10px}
+th:first-child{text-align:start;padding-left:0}
+td{padding:10px 0 10px 10px;border-top:1px solid var(--faint);text-align:end;color:var(--sub);font-variant-numeric:tabular-nums}
+td:first-child{text-align:start;padding-left:0;color:var(--ink);font-weight:600}
+td:nth-child(2){color:var(--ink)}
+.small{margin:12px 0 0;font-size:13px;color:var(--sub)}
+.opt{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 0;border-bottom:1px solid var(--faint)}
+.opt span{display:block;font-size:13px;color:var(--sub)}
+.sw{flex:none;width:52px;height:32px;border:0;border-radius:99px;background:var(--faint);position:relative;padding:0}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:var(--sub);transition:transform .15s}
+.sw[aria-checked=true]{background:var(--hot)}
+.sw[aria-checked=true]::after{transform:translateX(20px);background:#fff}
+.tip{margin:14px 0 0;font-size:13px;color:var(--sub)}
+.voice{display:flex;flex-direction:column;align-items:stretch;gap:8px;margin-top:16px}
+.voice button{height:52px;border:2px solid var(--line);border-radius:99px;background:none;font-size:16px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:10px}
+.voice button svg{width:20px;height:20px}
+.voice button.rec{border-color:var(--hot);background:var(--hot);color:var(--dark)}
+.voice p{margin:0;min-height:20px;font-size:14px;color:var(--sub);text-align:center}
+.voice p b{color:var(--ink)}
+.say{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+.say input{height:52px;padding:0 16px;border:2px solid var(--line);border-radius:99px;background:#0c0c0c;color:var(--ink);font-family:inherit;font-size:16px}
+.say input:focus{outline:none;border-color:var(--hot)}
+.say button{height:52px;padding:0 20px;border:0;border-radius:99px;background:var(--ink);color:var(--dark);font-size:16px;font-weight:700}
+.month{display:flex;gap:10px;flex-wrap:wrap;margin:8px 0 4px}
+.month div{flex:1 1 120px;padding:12px 14px;border-radius:14px;background:var(--faint)}
+.month span{display:block;font-size:13px;color:var(--sub)}
+.month b{font-size:28px;font-weight:700;font-variant-numeric:tabular-nums}
+.hist{list-style:none;margin:8px 0 0;padding:0}
+.hist li{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--faint);font-size:15px}
+.hist li span{color:var(--sub);font-size:13px;white-space:nowrap}
+.hist li em{font-style:normal;color:var(--hot);font-weight:600}
+.clear{margin-top:12px;height:40px;padding:0 16px;border:2px solid var(--line);border-radius:99px;background:none;font-size:14px;font-weight:600;color:var(--sub)}
+.clear.sure{border-color:var(--hot);color:var(--hot)}
+dialog{width:min(560px,calc(100% - 24px));max-height:calc(100% - 40px);padding:0;border:0;border-radius:22px;background:#1b1b1b;color:var(--ink);box-shadow:0 20px 60px #000a}
+dialog::backdrop{background:#000b}
+.dlg{padding:20px 20px 24px}
+.dlg header{margin-bottom:6px}
+.dlg h2{flex:1;margin:0;font-size:22px}
+.rank{list-style:none;margin:8px 0 0;padding:0}
+.rank li{display:grid;grid-template-columns:30px minmax(0,1fr);gap:10px;align-items:center;padding:9px 0;border-top:1px solid var(--faint)}
+.rank b{color:var(--hot);font-size:15px;font-variant-numeric:tabular-nums}
+.rank span{display:flex;flex-wrap:wrap;gap:6px}
+.rank i{font-style:normal;padding:4px 10px;border-radius:8px;background:var(--faint);font-size:14px;white-space:nowrap}
+.env{margin:6px 0 0;padding-left:18px;font-size:15px;color:var(--sub)}
+.env li{margin:6px 0}
+.env strong{color:var(--ink)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1 id="title">Truco a 30</h1>
+    <button class="ring" id="undo" data-act="undo" aria-label="Deshacer el último cambio" title="Deshacer">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>
+    </button>
+    <button class="cap" id="otra" data-act="otra">Otra</button>
+  </header>
+  <div class="bar">
+    <div class="seg" id="seg" role="group" aria-label="A cuántos puntos se juega">
+      <button data-act="max" data-m="15" aria-pressed="false">A 15</button>
+      <button data-act="max" data-m="30" aria-pressed="true">A 30</button>
+    </div>
+    <button class="cards" id="cardsBtn" type="button">Valor de las cartas</button>
+  </div>
+  <p class="hint" id="hint"></p>
+  <div class="board" id="board"></div>
+  <div class="pad" id="pad"></div>
+  <div class="voice" id="voice">
+    <form class="say" id="sayForm"><input id="sayText" placeholder="Dictá: dos para nosotros" autocomplete="off" enterkeyhint="done" aria-label="Anotar dictando"><button type="submit">Anotar</button></form>
+    <button type="button" id="mic" hidden aria-label="Anotar por voz"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span id="micText">Anotar por voz</span></button>
+    <p id="heard">Tocá el campo y usá el micrófono del teclado. Por ejemplo: "dos para nosotros", "truco para ellos" o "me equivoqué".</p>
+  </div>
+  <p class="tally" id="tally"></p>
+  <section>
+    <h2>Historial</h2>
+    <div id="histBox"></div>
+  </section>
+  <section>
+    <h2>Cuánto vale cada canto</h2>
+    <div class="vals" id="vals"></div>
+    <p class="small">La falta vale lo que le falta para ganar al que va adelante. Con un canto no querido, el que cantó se lleva lo que ya estaba en juego. Las reglas cambian un poco según dónde se juegue.</p>
+  </section>
+  <section>
+    <h2>Opciones</h2>
+    <div class="opt" id="wakeRow" hidden><div>Pantalla siempre prendida<span>Mientras tengas la página abierta</span></div><button class="sw" id="wake" role="switch" aria-checked="false" aria-label="Pantalla siempre prendida"></button></div>
+    <div class="opt" id="buzzRow" hidden><div>Vibrar al anotar<span>En los celulares que lo permiten</span></div><button class="sw" id="buzz" role="switch" aria-checked="true" aria-label="Vibrar al anotar"></button></div>
+    <p class="tip">Tocá el nombre de un equipo para cambiarlo. Para tenerlo como app, en el iPhone tocá Compartir y después "Agregar a inicio".</p>
+  </section>
+</main>
+<dialog id="cardsDlg" aria-labelledby="cardsTitle">
+  <div class="dlg">
+    <header><h2 id="cardsTitle">Valor de las cartas</h2><button class="ring" id="cardsClose" type="button" aria-label="Cerrar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header>
+    <p class="small" style="margin-top:0">Para el truco, de la que más mata a la que menos.</p>
+    <ol class="rank" id="rank"></ol>
+    <h2 style="font-size:17px;margin-top:22px">Para el envido</h2>
+    <ul class="env">
+      <li>Del <strong>1 al 7</strong>, cada carta vale su número. El <strong>10, 11 y 12</strong> valen 0.</li>
+      <li>Con <strong>dos del mismo palo</strong>, sumás las dos y le agregás 20. Por ejemplo, 7 y 5 de copa son 32.</li>
+      <li>Si no tenés dos del mismo palo, vale la carta más alta que tengas. Lo máximo es <strong>33</strong>: 7, 6 y 20.</li>
+      <li>Con <strong>flor</strong>, las tres del mismo palo, sumás las tres y le agregás 20.</li>
+    </ul>
+  </div>
+</dialog>
+<script>
+{
+  const KEY = "truco-anotador-v1";
+  const TEAMS = [["a", "Nosotros"], ["b", "Ellos"]];
+  const VALUES = [
+    ["Envido", [["Envido", "2", "1"], ["Real envido", "3", "1"], ["Envido, envido", "4", "2"], ["Envido, real envido", "5", "2"], ["Envido, envido, real envido", "7", "4"], ["Falta envido", "la falta", "1"]]],
+    ["Truco", [["Truco", "2", "1"], ["Retruco", "3", "2"], ["Vale cuatro", "4", "3"]]],
+    ["Flor", [["Flor", "3", "\u2014"], ["Contraflor", "6", "4"], ["Contraflor al resto", "la falta", "4"]]],
+  ];
+  // Cada grupo: izquierda, arriba, derecha, abajo y el cruzado. La cabeza va al final.
+  const STICKS = [[8, 86, 8, 16], [16, 8, 86, 8], [92, 14, 92, 84], [84, 92, 14, 92], [22, 78, 76, 24]];
+  const ICON_MINUS = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 12h12"/></svg>';
+  const ICON_UNDO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>';
+  const $ = id => document.getElementById(id);
+
+  const rid = () => Math.random().toString(36).slice(2, 10);
+  let s = { a: 0, b: 0, max: 30, won: { a: 0, b: 0 }, names: { a: "Nosotros", b: "Ellos" }, gid: rid(), v: 0 };
+  let editing = null;
+  const esc = v => String(v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  const prefs = (() => { try { return JSON.parse(localStorage.getItem(KEY + "-prefs") || "{}") || {}; } catch (e) { return {}; } })();
+  const savePrefs = () => { try { localStorage.setItem(KEY + "-prefs", JSON.stringify(prefs)); } catch (e) {} };
+  const buzz = ms => { if (prefs.buzz !== false) try { navigator.vibrate?.(ms); } catch (e) {} };
+  let hist = [];
+  let last = null;
+  let bumped = null;
+
+  const clean = d => {
+    if (!d || typeof d !== "object") return null;
+    const n = v => Math.max(0, Math.min(30, Math.floor(+v || 0)));
+    const nm = (v, def) => (typeof v === "string" && v.trim() ? v.trim().slice(0, 16) : def);
+    return { a: n(d.a), b: n(d.b), max: d.max === 15 ? 15 : 30, won: { a: Math.floor(+d.won?.a || 0), b: Math.floor(+d.won?.b || 0) }, names: { a: nm(d.names?.a, "Nosotros"), b: nm(d.names?.b, "Ellos") }, gid: typeof d.gid === "string" ? d.gid.slice(0, 12) : rid(), v: Math.max(0, Math.floor(+d.v || 0)) };
+  };
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ s, h: hist })); } catch (e) {} };
+
+  const info = () => {
+    const max = s.max === 15 ? 15 : 30, p = { a: Math.min(s.a, max), b: Math.min(s.b, max) };
+    const win = p.a >= max ? "a" : p.b >= max ? "b" : null;
+    const won = { a: s.won.a + (win === "a" ? 1 : 0), b: s.won.b + (win === "b" ? 1 : 0) };
+    return { max, p, win, won, fresh: p.a + p.b === 0 };
+  };
+  const name = k => s.names?.[k] || TEAMS.find(t => t[0] === k)[1];
+  const push = () => { hist.push(JSON.stringify(s)); if (hist.length > 80) hist = hist.slice(-80); };
+
+  const group = (n, k, from) => {
+    const line = ([x1, y1, x2, y2], on, isNew) => {
+      const len = Math.hypot(x2 - x1, y2 - y1).toFixed(1);
+      const head = on ? `<circle cx="${x2}" cy="${y2}" r="6.5" fill="var(--hot)"/>` : "";
+      return `<g class="${isNew ? "new" : ""}" style="--len:${len}"><line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${on ? "var(--ink)" : "var(--faint)"}" stroke-width="${on ? 8 : 7}" stroke-dasharray="${len}"/>${head}</g>`;
+    };
+    const parts = STICKS.map((st, idx) => {
+      const pt = from + idx + 1, on = idx < n;
+      const isNew = on && last && last.k === k && pt > last.from && pt <= last.to;
+      return line(st, on, isNew);
+    });
+    // primero los apagados, encima los prendidos
+    const off = parts.filter((_, idx) => idx >= n).join(""), onp = parts.filter((_, idx) => idx < n).join("");
+    return `<svg viewBox="-4 -4 108 108" aria-hidden="true">${off}${onp}</svg>`;
+  };
+  const matches = (n, k, base, label) => `<div class="row" role="img" aria-label="${label}: ${n} de 15">${[0, 5, 10].map(f => group(Math.max(0, Math.min(5, n - f)), k, base + f)).join("")}</div>`;
+
+  const render = () => {
+    const i = info(), thirty = i.max === 30;
+    $("title").textContent = "Truco a " + i.max;
+    $("undo").disabled = hist.length === 0;
+    const seg = $("seg");
+    seg.classList.toggle("locked", !i.fresh);
+    seg.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(+b.dataset.m === i.max)));
+    $("hint").textContent = i.fresh ? "" : "Para cambiar a cuántos se juega, empezá otra partida.";
+
+    $("board").innerHTML = TEAMS.map(([k]) => {
+      const label = esc(name(k)), mine = k === "a";
+      const p = i.p[k], winner = i.win === k, loser = i.win && !winner;
+      const sub = winner ? (mine ? "ganamos" : "ganaron") : thirty ? (p >= 15 ? "en las buenas" : "en las malas") : "a 15";
+      const malas = Math.min(15, p), buenas = Math.max(0, p - 15);
+      const blocks = thirty
+        ? `<div class="blk"><p class="${p < 15 ? "on" : ""}">Malas</p>${matches(malas, k, 0, label + ", malas")}</div>
+           <div class="blk"><p class="${p >= 15 ? "on" : ""}">Buenas</p>${matches(buenas, k, 15, label + ", buenas")}</div>`
+        : `<div class="blk"><p class="on">Puntos</p>${matches(malas, k, 0, label)}</div>`;
+      return `<div class="${loser ? "lose" : ""}">
+        <div class="top"><div class="who">${editing === k ? `<input id="name-${k}" maxlength="16" value="${label}" aria-label="Nombre del equipo" enterkeyhint="done">` : `<button class="name" data-act="rename" data-k="${k}" aria-label="Cambiar el nombre de ${label}">${label}</button>`}<span class="${winner ? "win" : ""}">${sub}</span></div>
+        <div class="num ${winner ? "win" : ""} ${bumped === k ? "bump" : ""}" aria-live="polite" aria-label="${label}: ${p} puntos">${p}</div></div>
+        ${blocks}</div>`;
+    }).join("");
+
+    $("pad").innerHTML = i.win
+      ? `<div class="winrow"><button class="pill" data-act="otra">Otra partida</button><button class="ring" data-act="undo" aria-label="Deshacer el último punto">${ICON_UNDO}</button></div>`
+      : TEAMS.map(([k]) => { const label = esc(name(k)); return `<div class="btns">
+          <button class="pill" data-act="add" data-k="${k}" data-by="1" aria-label="Sumar un punto a ${label}">+1</button>
+          <button class="ring" data-act="sub" data-k="${k}" aria-label="Restar un punto a ${label}" ${i.p[k] === 0 ? "disabled" : ""}>${ICON_MINUS}</button>
+          <div class="more">${[2, 3].map(by => `<button data-act="add" data-k="${k}" data-by="${by}" aria-label="Sumar ${by} puntos a ${label}">+${by}</button>`).join("")}</div>
+        </div>`; }).join("");
+
+    const w = i.won;
+    $("tally").innerHTML = w.a + w.b ? `Partidas ganadas: <b>${esc(name("a"))} ${w.a}</b>, <b>${esc(name("b"))} ${w.b}</b>` : "";
+    last = null;
+    bumped = null;
+    trackHistory(i);
+    renderHistory();
+    save();
+    if (editing) { const inp = $("name-" + editing); if (inp) { inp.focus(); inp.select(); } }
+  };
+
+  const act = (a, d) => {
+    const i = info();
+    if (a === "add") {
+      if (i.win) return;
+      const k = d.k === "b" ? "b" : "a", by = +d.by || 1, to = Math.min(i.max, i.p[k] + by);
+      if (to === i.p[k]) return;
+      push(); s[k] = to; last = { k, from: i.p[k], to }; bumped = k; buzz(to === i.max ? [30, 60, 30] : 12);
+    } else if (a === "sub") {
+      const k = d.k === "b" ? "b" : "a";
+      if (i.p[k] === 0) return;
+      push(); s[k] = i.p[k] - 1; bumped = k; buzz(8);
+    } else if (a === "otra") {
+      if (i.fresh) return;
+      push(); s.won = i.won; s.a = 0; s.b = 0; s.gid = rid();
+    } else if (a === "max") {
+      const m = +d.m === 15 ? 15 : 30;
+      if (!i.fresh || m === i.max) return;
+      push(); s.max = m;
+    } else if (a === "rename") {
+      editing = d.k === "b" ? "b" : "a";
+    } else if (a === "undo") {
+      const prev = hist.pop();
+      if (!prev) return;
+      s = clean(JSON.parse(prev)) || s;
+    } else return;
+    render();
+  };
+
+  document.addEventListener("click", e => {
+    const b = e.target.closest("button[data-act]");
+    if (!b || b.disabled) return;
+    act(b.dataset.act, b.dataset);
+  });
+
+  const commit = keep => {
+    if (!editing) return;
+    const k = editing, inp = $("name-" + k);
+    editing = null;
+    const v = inp ? inp.value.trim().slice(0, 16) : "";
+    if (keep && v && v !== name(k)) { push(); s.names = { ...s.names, [k]: v }; }
+    render();
+  };
+  document.addEventListener("keydown", e => {
+    if (!e.target.id?.startsWith("name-")) return;
+    if (e.key === "Enter") { e.preventDefault(); commit(true); }
+    if (e.key === "Escape") commit(false);
+  });
+  document.addEventListener("focusout", e => { if (e.target.id?.startsWith("name-")) commit(true); });
+
+  // Pantalla siempre prendida
+  let lock = null;
+  const wakeBtn = $("wake");
+  const getLock = async () => { try { lock = await navigator.wakeLock.request("screen"); lock.addEventListener?.("release", () => { lock = null; }); } catch (e) { lock = null; } };
+  if ("wakeLock" in navigator) {
+    $("wakeRow").hidden = false;
+    wakeBtn.setAttribute("aria-checked", String(!!prefs.wake));
+    if (prefs.wake) getLock();
+    wakeBtn.addEventListener("click", async () => {
+      prefs.wake = !prefs.wake; savePrefs();
+      wakeBtn.setAttribute("aria-checked", String(prefs.wake));
+      if (prefs.wake) getLock(); else { try { await lock?.release(); } catch (e) {} lock = null; }
+    });
+    document.addEventListener("visibilitychange", () => { if (prefs.wake && document.visibilityState === "visible" && !lock) getLock(); });
+  }
+  if ("vibrate" in navigator) {
+    const b = $("buzz");
+    $("buzzRow").hidden = false;
+    b.setAttribute("aria-checked", String(prefs.buzz !== false));
+    b.addEventListener("click", () => { prefs.buzz = prefs.buzz === false; savePrefs(); b.setAttribute("aria-checked", String(prefs.buzz !== false)); buzz(12); });
+  }
+  if ("serviceWorker" in navigator && location.protocol === "https:" && !window.claude) navigator.serviceWorker.register("/sw.js").catch(() => {});
+
+  // ---------- Historial ----------
+  const HKEY = KEY + "-hist";
+  let games = (() => { try { const g = JSON.parse(localStorage.getItem(HKEY) || "[]"); return Array.isArray(g) ? g.filter(x => x && typeof x.gid === "string").slice(0, 300) : []; } catch (e) { return []; } })();
+  const saveGames = () => { try { localStorage.setItem(HKEY, JSON.stringify(games)); } catch (e) {} };
+  function trackHistory(i) {
+    const at = games.findIndex(g => g.gid === s.gid);
+    if (i.win) {
+      const g = { gid: s.gid, at: at >= 0 ? games[at].at : Date.now(), max: i.max, a: i.p.a, b: i.p.b, na: name("a"), nb: name("b"), win: i.win };
+      if (at >= 0) games[at] = g; else games.unshift(g);
+      saveGames();
+    } else if (at >= 0) { games.splice(at, 1); saveGames(); }
+  }
+  const sureClear = { on: false, t: 0 };
+  const day = t => new Date(t).toLocaleDateString("es-AR", { day: "numeric", month: "short" }) + ", " + new Date(t).toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit" });
+  function renderHistory() {
+    const box = $("histBox");
+    if (!games.length) { box.innerHTML = '<p class="small" style="margin-top:0">Cuando termine una partida, aparece acá con la fecha y el resultado.</p>'; return; }
+    const now = new Date(), m0 = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
+    const tally = {};
+    games.filter(g => g.at >= m0).forEach(g => { const w = g.win === "a" ? g.na : g.nb; tally[w] = (tally[w] || 0) + 1; });
+    const names = Object.keys(tally).sort((x, y) => tally[y] - tally[x]);
+    const month = now.toLocaleDateString("es-AR", { month: "long" });
+    box.innerHTML = (names.length ? `<p class="small" style="margin-top:0">Ganadas en ${esc(month)}</p><div class="month">${names.slice(0, 4).map(n => `<div><span>${esc(n)}</span><b>${tally[n]}</b></div>`).join("")}</div>` : "")
+      + `<ul class="hist">${games.slice(0, 20).map(g => `<li><div>${g.win === "a" ? `<em>${esc(g.na)}</em>` : esc(g.na)} ${g.a} a ${g.b} ${g.win === "b" ? `<em>${esc(g.nb)}</em>` : esc(g.nb)}</div><span>${esc(day(g.at))}, a ${g.max}</span></li>`).join("")}</ul>`
+      + `<button class="clear ${sureClear.on ? "sure" : ""}" data-act="clearHist">${sureClear.on ? "Tocá de nuevo para borrar todo" : "Borrar historial"}</button>`;
+  }
+
+  document.addEventListener("click", e => {
+    const b = e.target.closest("button[data-act=clearHist]");
+    if (!b) return;
+    if (sureClear.on && Date.now() - sureClear.t < 5000) { games = []; saveGames(); sureClear.on = false; }
+    else { sureClear.on = true; sureClear.t = Date.now(); setTimeout(() => { sureClear.on = false; renderHistory(); }, 5000); }
+    renderHistory();
+  });
+
+  // ---------- Anotar por voz ----------
+  const Rec = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const norm = t => String(t).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
+  const NUMS = { un: 1, uno: 1, una: 1, dos: 2, tres: 3, cuatro: 4, cinco: 5, seis: 6, siete: 7, ocho: 8, nueve: 9, diez: 10 };
+  const CANTOS = [
+    ["envido envido real envido", 7, 4], ["contraflor al resto", null, 4], ["envido real envido", 5, 2], ["envido envido", 4, 2],
+    ["falta envido", null, 1], ["real envido", 3, 1], ["vale cuatro", 4, 3], ["vale 4", 4, 3], ["contraflor", 6, 4], ["retruco", 3, 2], ["truco", 2, 1], ["envido", 2, 1], ["flor", 3, null],
+  ];
+  const falta = k => { const i = info(); const lead = Math.max(i.p.a, i.p.b); return Math.max(1, i.max - lead); };
+  function parse(raw) {
+    const t = " " + norm(raw) + " ";
+    if (/ (deshace|deshacer|deshaceme|borra|borrar|me equivoque|volve atras) /.test(t)) return { a: "undo", say: "Deshice el último cambio" };
+    if (/ (otra partida|nueva partida|empezar de nuevo) /.test(t)) return { a: "otra", say: "Empecé otra partida" };
+    const nk = { a: norm(name("a")), b: norm(name("b")) };
+    let k = null;
+    const has = w => w && t.includes(" " + w + " ");
+    if (has(nk.a) && !has(nk.b)) k = "a"; else if (has(nk.b) && !has(nk.a)) k = "b";
+    if (!k && / (nosotros|nuestro|nuestros|nos|para mi|mio) /.test(t)) k = "a";
+    if (!k && / (ellos|ellas|ustedes|para ellos|suyo) /.test(t)) k = "b";
+    if (!k) return { err: "No entendí para qué equipo. Probá con \"dos para " + name("a") + "\"." };
+    const minus = / (resta|restale|resta|saca|sacale|menos|quita|quitale) /.test(t);
+    let by = null, what = "";
+    const nq = / no (querido|quiero|quiso|quisieron|quisimos)/.test(t);
+    for (const [c, q, n] of CANTOS) if (t.includes(" " + c + " ")) {
+      const val = nq ? n : q;
+      by = val === null ? (c.includes("falta") || c.includes("resto") ? falta(k) : null) : val;
+      what = c + (nq ? " no querido" : "");
+      break;
+    }
+    if (by === null) {
+      const m = t.match(/ (\d{1,2}) /); if (m) by = +m[1];
+      else for (const w of t.trim().split(" ")) if (NUMS[w]) { by = NUMS[w]; break; }
+      if (by === null && / (punto|uno) /.test(t)) by = 1;
+    }
+    if (!by) return { err: "No entendí cuántos puntos." };
+    by = Math.min(30, by);
+    return minus ? { a: "minus", k, by, say: `−${by} a ${name(k)}` } : { a: "add", k, by, say: `+${by} a ${name(k)}${what ? " (" + what + ")" : ""}` };
+  }
+  function run(cmd) {
+    if (cmd.a === "undo") act("undo", {});
+    else if (cmd.a === "otra") act("otra", {});
+    else if (cmd.a === "add") act("add", { k: cmd.k, by: String(cmd.by) });
+    else if (cmd.a === "minus") { for (let n = 0; n < cmd.by; n++) act("sub", { k: cmd.k }); }
+  }
+  const heard = $("heard");
+  const handle = alts => {
+    let cmd = null;
+    for (const t of alts) { const c = parse(t); if (!c.err) { cmd = c; break; } if (!cmd) cmd = c; }
+    const said = esc(alts[0] || "");
+    if (cmd && !cmd.err) { run(cmd); heard.innerHTML = `"${said}": <b>${esc(cmd.say)}</b>`; return true; }
+    heard.innerHTML = `"${said}". ${esc(cmd?.err || "No entendí.")}`;
+    return false;
+  };
+  $("sayForm").addEventListener("submit", e => {
+    e.preventDefault();
+    const inp = $("sayText"), t = inp.value.trim();
+    if (!t) return;
+    if (handle([t])) inp.value = "";
+  });
+  // En iPhone el reconocimiento de voz del navegador no anda bien: ahí se usa el dictado del teclado.
+  const iOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  if (Rec && !iOS) {
+    let rec = null;
+    const mic = $("mic"), micText = $("micText");
+    mic.hidden = false;
+    const stop = () => { mic.classList.remove("rec"); micText.textContent = "Anotar por voz"; rec = null; };
+    mic.addEventListener("click", () => {
+      if (rec) { try { rec.stop(); } catch (e) {} return; }
+      try {
+        rec = new Rec();
+        rec.lang = "es-AR"; rec.interimResults = false; rec.maxAlternatives = 4; rec.continuous = false;
+        rec.onresult = ev => handle(Array.from(ev.results[0] || []).map(x => x.transcript));
+        rec.onerror = ev => { heard.textContent = ev.error === "not-allowed" || ev.error === "service-not-allowed" ? "El celular no dio permiso para usar el micrófono." : ev.error === "no-speech" ? "No escuché nada. Probá de nuevo." : "No pude escuchar. Probá de nuevo."; };
+        rec.onend = stop;
+        rec.start();
+        mic.classList.add("rec"); micText.textContent = "Escuchando… tocá para cortar";
+      } catch (e) { stop(); heard.textContent = "Este navegador no deja usar el micrófono acá."; }
+    });
+  }
+
+  // ---------- Valor de las cartas ----------
+  const RANK = [["1 de espada"], ["1 de basto"], ["7 de espada"], ["7 de oro"], ["Los 3"], ["Los 2"], ["1 de copa", "1 de oro"], ["Los 12"], ["Los 11"], ["Los 10"], ["7 de copa", "7 de basto"], ["Los 6"], ["Los 5"], ["Los 4"]];
+  $("rank").innerHTML = RANK.map((c, n) => `<li><b>${n + 1}</b><span>${c.map(x => `<i>${x}</i>`).join("")}</span></li>`).join("");
+  const dlg = $("cardsDlg");
+  $("cardsBtn").addEventListener("click", () => { try { dlg.showModal(); } catch (e) { dlg.setAttribute("open", ""); } });
+  $("cardsClose").addEventListener("click", () => { try { dlg.close(); } catch (e) { dlg.removeAttribute("open"); } });
+  dlg.addEventListener("click", e => { if (e.target === dlg) dlg.close(); });
+
+  $("vals").innerHTML = VALUES.map(([title, rows]) => `<table><caption>${title}</caption><thead><tr><th>Canto</th><th>Querido</th><th>No querido</th></tr></thead><tbody>${rows.map(([a, q, n]) => `<tr><td>${a}</td><td>${q}</td><td>${n}</td></tr>`).join("")}</tbody></table>`).join("");
+
+  const start = d => {
+    let got = d && clean(d.s);
+    if (got) hist = Array.isArray(d.h) ? d.h.filter(x => typeof x === "string").slice(-80) : [];
+    if (!got) {
+      try {
+        const saved = JSON.parse(localStorage.getItem(KEY) || "null");
+        got = saved && clean(saved.s);
+        if (got) hist = Array.isArray(saved.h) ? saved.h.filter(x => typeof x === "string").slice(-80) : [];
+      } catch (e) {}
+    }
+    if (got) s = got;
+    render();
+    try { localStorage.removeItem(KEY + "-room"); } catch (e) {}
+  };
+
+  const hot = window.claude?.hot;
+  hot?.snapshot?.(() => ({ s, h: hist }));
+  if (hot?.ready) hot.ready(start); else start(hot?.data ?? {});
+}
+</script>
+</body>
+</html>
