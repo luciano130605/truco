@@ -1,11 +1,15 @@
 {
+  "id": "/",
   "name": "Anotador de truco",
   "short_name": "Truco",
+  "description": "Anotador de truco con fósforos, a 15 o a 30, con malas y buenas.",
+  "lang": "es-AR",
   "start_url": "/",
+  "scope": "/",
   "display": "standalone",
+  "orientation": "portrait",
   "background_color": "#121212",
   "theme_color": "#121212",
-  "lang": "es-AR",
   "icons": [
     {
       "src": "/icon-192.png",
@@ -13,15 +17,20 @@
       "type": "image/png"
     },
     {
-      "src": "/icon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml"
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     },
     {
       "src": "/icon.svg",
       "sizes": "any",
-      "type": "image/svg+xml",
-      "purpose": "maskable"
+      "type": "image/svg+xml"
     }
   ]
 }
