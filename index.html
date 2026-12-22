@@ -324,11 +324,6 @@ td:nth-child(2){color:var(--ink)}
       if (prev < (n + 1) * 5 && to >= (n + 1) * 5) g.animate([{ transform: "none", filter: "drop-shadow(0 0 0 #FF6A4D00)" }, { transform: "scale(1.16) rotate(4deg)", filter: "drop-shadow(0 0 10px #FF6A4D)" }, { transform: "none", filter: "drop-shadow(0 0 0 #FF6A4D00)" }], { duration: 620, delay: 160, easing: "ease-in-out" });
     });
   };
-  // Restar: la carta se cae del número
-  const caer = k => {
-    const el = carta(1), p = mid(col(k).querySelector(".num"));
-    luego(el.animate([{ transform: at(p, "scale(.6)"), opacity: 1 }, { transform: at({ x: p.x + (k === "a" ? -30 : 30), y: innerHeight + 140 }, "rotate(150deg) rotateY(160deg) scale(.9)"), opacity: 1 }], { duration: 620, easing: "cubic-bezier(.5,-.25,.9,.7)" }), () => el.remove());
-  };
   // Otra partida: se mezcla el mazo y se reparte
   const mezclar = () => {
     const c = { x: innerWidth / 2, y: Math.min(innerHeight * .42, 360) }, N = 12;
@@ -376,7 +371,6 @@ td:nth-child(2){color:var(--ink)}
       const k = d.k === "b" ? "b" : "a";
       if (i.p[k] === 0) return;
       push(); s[k] = i.p[k] - 1; bumped = k; buzz(8);
-      if (move && !d.voz) fx.push(() => caer(k));
     } else if (a === "otra") {
       if (i.fresh) return;
       push(); s.won = i.won; s.a = 0; s.b = 0; s.gid = rid();
