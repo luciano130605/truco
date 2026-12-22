@@ -101,6 +101,11 @@ td:nth-child(2){color:var(--ink)}
 .hist li em{font-style:normal;color:var(--hot);font-weight:600}
 .clear{margin-top:12px;height:40px;padding:0 16px;border:2px solid var(--line);border-radius:99px;background:none;font-size:14px;font-weight:600;color:var(--sub)}
 .clear.sure{border-color:var(--hot);color:var(--hot)}
+@view-transition{navigation:auto}
+.fiesta{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:5}
+.fiesta img{position:absolute;top:-170px;width:84px;border-radius:6px;box-shadow:0 6px 16px #0009}
+.canto{position:fixed;inset:0;display:grid;place-content:center;text-align:center;pointer-events:none;z-index:6;font-weight:800;line-height:1;font-size:clamp(46px,15vw,96px);color:var(--ink);text-shadow:0 4px 30px #000,0 0 6px #000}
+.canto b{display:block;margin-top:10px;font-size:.8em;color:var(--hot)}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>
 </head>
@@ -246,13 +251,43 @@ td:nth-child(2){color:var(--ink)}
     if (editing) { const inp = $("name-" + editing); if (inp) { inp.focus(); inp.select(); } }
   };
 
+  // ---------- Festejos ----------
+  const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  // Al ganar llueven cartas
+  const fiesta = () => {
+    if (calm) return;
+    const box = document.createElement("div"), w = innerWidth, h = innerHeight;
+    box.className = "fiesta"; box.setAttribute("aria-hidden", "true");
+    const palos = ["espada", "basto", "oro", "copa"], nums = [1, 2, 3, 4, 5, 6, 7, 10, 11, 12];
+    const falls = Array.from({ length: 26 }, (_, n) => {
+      const im = new Image(), r = () => Math.random();
+      im.onerror = () => im.remove();
+      im.src = `/cartas/img/${nums[Math.floor(r() * 10)]}-${palos[n % 4]}.webp`; im.alt = "";
+      im.style.left = r() * (w + 40) - 60 + "px";
+      box.append(im);
+      const side = (r() - .5) * 160, spin = (r() - .5) * 700;
+      return im.animate([{ transform: "rotate(0) rotateY(0)" }, { transform: `translate(${side}px,${h + 360}px) rotate(${spin}deg) rotateY(${r() * 50}deg)` }], { duration: 1700 + r() * 1400, delay: r() * 1100, easing: "cubic-bezier(.35,0,.8,.8)", fill: "both" }).finished;
+    });
+    document.body.append(box);
+    Promise.allSettled(falls).then(() => box.remove());
+  };
+  // Cuando se canta por voz, el canto aparece en grande
+  const cantar = (what, by) => {
+    document.querySelector(".canto")?.remove();
+    const el = document.createElement("div");
+    el.className = "canto"; el.setAttribute("aria-hidden", "true");
+    el.innerHTML = `¡${esc(what[0].toUpperCase() + what.slice(1))}!<b>+${by}</b>`;
+    document.body.append(el);
+    el.animate(calm ? [{ opacity: 1 }, { opacity: 1 }] : [{ transform: "scale(2.4) rotate(-10deg)", opacity: 0 }, { transform: "scale(.94) rotate(-4deg)", opacity: 1, offset: .16 }, { transform: "scale(1) rotate(-4deg)", opacity: 1, offset: .22 }, { transform: "scale(1.03) rotate(-4deg)", opacity: 1, offset: .8 }, { transform: "scale(1.2) rotate(-4deg)", opacity: 0 }], { duration: 1300, easing: "ease-out" }).finished.then(() => el.remove(), () => {});
+  };
+
   const act = (a, d) => {
     const i = info();
     if (a === "add") {
       if (i.win) return;
       const k = d.k === "b" ? "b" : "a", by = +d.by || 1, to = Math.min(i.max, i.p[k] + by);
       if (to === i.p[k]) return;
-      push(); s[k] = to; last = { k, from: i.p[k], to }; bumped = k; buzz(to === i.max ? [30, 60, 30] : 12);
+      push(); s[k] = to; last = { k, from: i.p[k], to }; bumped = k; buzz(to === i.max ? [30, 60, 30] : 12); if (to === i.max) fiesta();
     } else if (a === "sub") {
       const k = d.k === "b" ? "b" : "a";
       if (i.p[k] === 0) return;
@@ -389,12 +424,12 @@ td:nth-child(2){color:var(--ink)}
     }
     if (!by) return { err: "No entendí cuántos puntos." };
     by = Math.min(30, by);
-    return minus ? { a: "minus", k, by, say: `−${by} a ${name(k)}` } : { a: "add", k, by, say: `+${by} a ${name(k)}${what ? " (" + what + ")" : ""}` };
+    return minus ? { a: "minus", k, by, say: `−${by} a ${name(k)}` } : { a: "add", k, by, what, say: `+${by} a ${name(k)}${what ? " (" + what + ")" : ""}` };
   }
   function run(cmd) {
     if (cmd.a === "undo") act("undo", {});
     else if (cmd.a === "otra") act("otra", {});
-    else if (cmd.a === "add") act("add", { k: cmd.k, by: String(cmd.by) });
+    else if (cmd.a === "add") { if (cmd.what && !info().win) cantar(cmd.what, cmd.by); act("add", { k: cmd.k, by: String(cmd.by) }); }
     else if (cmd.a === "minus") { for (let n = 0; n < cmd.by; n++) act("sub", { k: cmd.k }); }
   }
   const heard = $("heard");
