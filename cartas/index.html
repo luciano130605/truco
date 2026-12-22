@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Valor de las cartas de truco</title>
+<meta name="description" content="Qué carta mata a cuál en el truco y cuánto vale cada una para el envido, con las cartas dibujadas.">
+<meta name="theme-color" content="#121212">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Truco">
+<style>
+:root{color-scheme:dark;--ink:#F4F4F0;--sub:#F4F4F099;--line:#F4F4F066;--faint:#F4F4F026;--dark:#111;--hot:#FF6A4D}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html{min-height:100%;background:#121212}
+body{margin:0;background:linear-gradient(#232323,#121212 900px) no-repeat #121212;color:var(--ink);font:16px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","Inter",system-ui,sans-serif;-webkit-tap-highlight-color:transparent;overflow-x:clip}
+main{max-width:760px;margin:0 auto;padding:calc(env(safe-area-inset-top,0px) + 32px) max(16px,env(safe-area-inset-right)) max(36px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+a,button{color:inherit;touch-action:manipulation}
+a:focus-visible,button:focus-visible{outline:3px solid var(--hot);outline-offset:3px}
+header{display:flex;align-items:center;gap:14px}
+h1{flex:1;margin:0;font-size:clamp(26px,7.2vw,40px);line-height:1.05;font-weight:700;letter-spacing:-.01em}
+.ring{flex:none;width:44px;height:44px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center}
+.ring svg{width:20px;height:20px}
+.seg{display:flex;padding:3px;border-radius:99px;background:var(--faint);margin-top:18px}
+.seg button{flex:1;height:44px;border:0;border-radius:99px;background:none;font-family:inherit;font-size:16px;font-weight:600;color:var(--sub);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--dark)}
+.lead{margin:16px 0 0;font-size:15px;color:var(--sub)}
+h2{margin:0;font-size:19px;font-weight:700;line-height:1.2}
+
+/* La carta */
+.card{position:relative;display:block;width:100%;aspect-ratio:202/313;border-radius:6.5%/4.2%;background:#faf9f6;overflow:hidden;box-shadow:0 0 0 .5px #0006,0 1px 1px #0008,0 8px 18px -4px #000a}
+.card img{display:block;width:100%;height:100%;object-fit:cover}
+.card::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(125deg,#fff5 0,#fff0 34%,#0000 62%,#3a240022 100%);box-shadow:inset 0 0 0 1px #fff8,inset 0 -1px 2px #0003}
+
+.rank{list-style:none;margin:0;padding:0}
+.top{display:grid;grid-template-columns:1fr 1fr;gap:26px 18px;margin-top:22px}
+.top .t{display:flex;align-items:baseline;gap:8px;margin-top:12px}
+.n{color:var(--hot);font-weight:700;font-variant-numeric:tabular-nums}
+.top .n{font-size:26px;line-height:1}
+.top h2{font-size:17px}
+.rest{margin-top:34px}
+.rest li{padding:18px 0 22px;border-top:1px solid var(--faint)}
+.rest .t{display:flex;align-items:baseline;gap:10px;margin-bottom:12px}
+.rest .n{font-size:19px}
+.rest .t span:last-child{margin-left:auto;font-size:13px;color:var(--sub)}
+.four{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(8px,2.4vw,18px)}
+
+.blk{margin-top:28px;padding-top:22px;border-top:1px solid var(--faint)}
+.blk>p{margin:6px 0 0;font-size:15px;color:var(--sub)}
+.pts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px clamp(8px,2.4vw,18px);margin-top:16px}
+.pts b{display:block;margin-top:8px;text-align:center;font-size:22px;line-height:1.1;font-variant-numeric:tabular-nums}
+.pts .zero b{color:var(--sub)}
+.eg{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:20px;align-items:center;margin-top:20px}
+.hand{display:flex;justify-content:center;padding:18px 0 10px}
+.hand .card{width:39%;flex:none;transform-origin:50% 130%}
+.hand .card:nth-child(1){transform:rotate(-8deg)}
+.hand .card:nth-child(2){margin-left:-15%}
+.hand .card:nth-child(3){margin-left:-15%;transform:rotate(8deg)}
+.hand .off{filter:brightness(.45)}
+.sum b{display:block;font-size:clamp(46px,14vw,68px);line-height:.95;font-weight:700;color:var(--hot);font-variant-numeric:tabular-nums}
+.sum span{display:block;margin-top:8px;font-size:15px;color:var(--sub)}
+footer{margin-top:36px;padding-top:18px;border-top:1px solid var(--faint);font-size:12px;color:var(--sub)}
+@media (min-width:620px){.top{grid-template-columns:repeat(4,1fr)}.rest .four{max-width:480px}.pts{grid-template-columns:repeat(5,minmax(0,1fr))}.eg{grid-template-columns:320px 1fr;gap:40px}}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <a class="ring" href="/" aria-label="Volver al anotador"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></a>
+    <h1>Valor de las cartas</h1>
+  </header>
+  <div class="seg" role="group" aria-label="Qué valor ver">
+    <button type="button" data-v="truco" aria-pressed="true">Truco</button>
+    <button type="button" data-v="envido" aria-pressed="false">Envido</button>
+  </div>
+  <div id="truco">
+    <p class="lead">De la que más mata a la que menos. Desde el puesto 5, las que comparten puesto empardan.</p>
+    <ol class="rank top" id="top"></ol>
+    <ol class="rank rest" id="rest"></ol>
+  </div>
+  <div id="envido" hidden>
+    <p class="lead">Con dos cartas del mismo palo, sumás las dos y le agregás 20.</p>
+    <div id="egs"></div>
+    <section class="blk">
+      <h2>Cuánto suma cada una</h2>
+      <p>Es igual en los cuatro palos. Las figuras no suman nada.</p>
+      <div class="pts" id="pts"></div>
+    </section>
+  </div>
+  <footer>Cartas de <a href="https://commons.wikimedia.org/wiki/File:Baraja_espa%C3%B1ola_completa.png">Basquetteur</a>, con los oros redibujados, bajo licencia <a href="https://creativecommons.org/licenses/by-sa/3.0/deed.es">CC BY-SA 3.0</a>.</footer>
+</main>
+<script>
+{
+  const $ = id => document.getElementById(id);
+  const PALOS = ["espada", "basto", "oro", "copa"];
+  const card = (n, p, cls = "", lazy = true) => `<span class="card ${cls}"><img src="/cartas/img/${n}-${p}.webp" alt="${n} de ${p}" width="404" height="626" decoding="async"${lazy ? ' loading="lazy"' : ""}></span>`;
+
+  // Orden del truco: cada fila es [nombre, número, palos]
+  const TOP = [["1 de espada", 1, "espada"], ["1 de basto", 1, "basto"], ["7 de espada", 7, "espada"], ["7 de oro", 7, "oro"]];
+  const REST = [["Los 3", 3], ["Los 2", 2], ["Los otros 1", 1, ["oro", "copa"]], ["Los 12", 12], ["Los 11", 11], ["Los 10", 10], ["Los otros 7", 7, ["basto", "copa"]], ["Los 6", 6], ["Los 5", 5], ["Los 4", 4]];
+  $("top").innerHTML = TOP.map(([t, n, p], i) => `<li>${card(n, p, "", false)}<div class="t"><span class="n">${i + 1}</span><h2>${t}</h2></div></li>`).join("");
+  $("rest").innerHTML = REST.map(([t, n, ps], i) => `<li><div class="t"><span class="n">${i + 5}</span><h2>${t}</h2><span>${ps ? ps.join(" y ") : ""}</span></div><div class="four">${(ps || PALOS).map(p => card(n, p)).join("")}</div></li>`).join("");
+
+  // Manos de ejemplo: las cartas con 0 al final no cuentan
+  const EGS = [
+    ["Lo máximo", [[7, "espada", 1], [6, "espada", 1], [3, "copa", 0]], 33, "7 + 6 + 20"],
+    ["Con una figura", [[12, "copa", 1], [5, "copa", 1], [4, "basto", 0]], 25, "0 + 5 + 20"],
+    ["Sin dos del mismo palo", [[6, "oro", 1], [4, "espada", 0], [11, "basto", 0]], 6, "Vale la más alta"],
+    ["Con flor", [[7, "oro", 1], [5, "oro", 1], [2, "oro", 1]], 34, "7 + 5 + 2 + 20, con las tres del mismo palo"],
+  ];
+  $("egs").innerHTML = EGS.map(([t, h, s, how]) => `<section class="blk"><h2>${t}</h2><div class="eg"><div class="hand">${h.map(([n, p, on]) => card(n, p, on ? "" : "off")).join("")}</div><div class="sum"><b>${s}</b><span>${how}</span></div></div></section>`).join("");
+  $("pts").innerHTML = [7, 6, 5, 4, 3, 2, 1, 12, 11, 10].map((n, i) => `<div class="${n > 9 ? "zero" : ""}">${card(n, PALOS[i % 4])}<b>${n > 9 ? 0 : n}</b></div>`).join("");
+
+  const show = v => {
+    for (const k of ["truco", "envido"]) $(k).hidden = k !== v;
+    document.querySelectorAll(".seg button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.v === v)));
+  };
+  document.querySelector(".seg").addEventListener("click", e => {
+    const v = e.target.closest("button")?.dataset.v;
+    if (!v) return;
+    show(v);
+    history.replaceState(null, "", v === "envido" ? "#envido" : location.pathname);
+  });
+  if (location.hash === "#envido") show("envido");
+  if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("/sw.js").catch(() => {});
+}
+</script>
+</body>
+</html>

@@ -6,9 +6,14 @@ Anotador de truco para el celular, con el mismo diseño que el widget de iPhone:
 - Nombres de los equipos editables.
 - Anotar por voz con el micrófono ("dos para nosotros", "truco para ellos", "me equivoqué"). En iPhone anda en Safari; no aparece si lo abrís como app de inicio o dentro de otra app.
 - Historial de partidas con las ganadas del mes.
-- Tabla de cuánto vale cada canto y botón con el valor de las cartas.
+- Tabla de cuánto vale cada canto.
+- Pantalla aparte (`/cartas/`) con el valor de las cartas para el truco y el envido, con las cartas dibujadas.
 - Pantalla siempre prendida, vibración y se instala como app.
 
-Todo es un `index.html` sin dependencias; la partida se guarda en el navegador (localStorage).
+Son dos páginas sin dependencias, `index.html` y `cartas/index.html`; la partida se guarda en el navegador (localStorage).
 
 En producción: https://truco.lucianodelapena.com (Vercel, proyecto `truco`).
+
+## Créditos
+
+Las imágenes de `cartas/img` salen de la [baraja española de Basquetteur](https://commons.wikimedia.org/wiki/File:Baraja_espa%C3%B1ola_completa.png) (Wikimedia Commons), agrandadas y con las monedas de oro redibujadas. Tienen licencia [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/deed.es), igual que la original.
