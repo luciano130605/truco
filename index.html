@@ -102,9 +102,8 @@ td:nth-child(2){color:var(--ink)}
 .clear{margin-top:12px;height:40px;padding:0 16px;border:2px solid var(--line);border-radius:99px;background:none;font-size:14px;font-weight:600;color:var(--sub)}
 .clear.sure{border-color:var(--hot);color:var(--hot)}
 @view-transition{navigation:auto}
-.new line,.new circle{animation-delay:var(--d,0s)}
 .flama{opacity:0;transform-box:fill-box;transform-origin:50% 100%}
-.new .flama{animation:flama 1s ease-out calc(var(--d,0s) + .2s) both}
+.new .flama{animation:flama 1s ease-out .2s both}
 @keyframes flama{0%{opacity:0;transform:scale(.2)}20%{opacity:1;transform:scale(1.35,1.5)}40%{transform:scale(1,1.1)}60%{opacity:1;transform:scale(1.15,1.35)}100%{opacity:0;transform:scale(.4,.5)}}
 .vuela{position:fixed;left:0;top:0;width:78px;height:121px;margin:-60px 0 0 -39px;pointer-events:none;z-index:7;transform-style:preserve-3d;will-change:transform}
 .vuela img{position:absolute;inset:0;width:100%;height:100%;border-radius:5px;background:#faf9f6;box-shadow:0 8px 20px #000a;-webkit-backface-visibility:hidden;backface-visibility:hidden}
@@ -159,7 +158,7 @@ td:nth-child(2){color:var(--ink)}
     <h2>Opciones</h2>
     <div class="opt" id="wakeRow" hidden><div>Pantalla siempre prendida<span>Mientras tengas la página abierta</span></div><button class="sw" id="wake" role="switch" aria-checked="false" aria-label="Pantalla siempre prendida"></button></div>
     <div class="opt" id="buzzRow" hidden><div>Vibrar al anotar<span>En los celulares que lo permiten</span></div><button class="sw" id="buzz" role="switch" aria-checked="true" aria-label="Vibrar al anotar"></button></div>
-    <div class="opt"><div>Animaciones<span>Cartas que vuelan al anotar y al ganar</span></div><button class="sw" id="fx" role="switch" aria-checked="true" aria-label="Animaciones"></button></div>
+    <div class="opt"><div>Animaciones<span>Fósforos que se prenden, cartas al ganar y al mezclar</span></div><button class="sw" id="fx" role="switch" aria-checked="true" aria-label="Animaciones"></button></div>
     <p class="tip">Tocá el nombre de un equipo para cambiarlo. Para tenerlo como app, en el iPhone tocá Compartir y después "Agregar a inicio".</p>
   </section>
 </main>
@@ -311,28 +310,18 @@ td:nth-child(2){color:var(--ink)}
   const at = (p, rest) => `translate(${p.x}px,${p.y}px) ${rest}`;
   const luego = (an, f) => an.finished.then(f, () => {});
 
-  // Sumar: la carta sale del botón, se da vuelta y pega en el número
-  const tirar = (k, by, from, prev, to) => {
-    if (document.querySelectorAll(".vuela").length > 5) return;
-    const el = carta(by < 8 ? by : 12), goal = mid(col(k).querySelector(".num")), tilt = (Math.random() - .5) * 30;
-    const top = { x: (from.x + goal.x) / 2 + (k === "a" ? 34 : -34), y: Math.min(from.y, goal.y + 90) - 40 };
-    luego(el.animate([
-      { transform: at(from, "rotate(0deg) rotateY(180deg) scale(.45)"), easing: "cubic-bezier(.2,.7,.4,1)" },
-      { transform: at(top, `rotate(${-tilt}deg) rotateY(20deg) scale(1.35)`), offset: .6, easing: "cubic-bezier(.7,0,1,.7)" },
-      { transform: at(goal, `rotate(${tilt}deg) rotateY(0deg) scale(.8)`) },
-    ], { duration: 430, fill: "both" }), () => {
-      const c = col(k), num = c.querySelector(".num");
-      const o = document.createElement("div");
-      o.className = "onda"; o.style.left = goal.x + "px"; o.style.top = goal.y + "px";
-      document.body.append(o);
-      luego(o.animate([{ transform: "scale(.4)", opacity: 1 }, { transform: "scale(1.9)", opacity: 0 }], { duration: 420, easing: "ease-out" }), () => o.remove());
-      num.animate([{ transform: "scale(1)" }, { transform: "scale(1.38) rotate(-4deg)" }, { transform: "scale(.94)" }, { transform: "none" }], { duration: 340, easing: "ease-out" });
-      $("board").animate([{ transform: "none" }, { transform: "translate(-3px,3px)" }, { transform: "translate(3px,-2px)" }, { transform: "none" }], 170);
-      luego(el.animate([{ transform: at(goal, `rotate(${tilt}deg) scale(.8)`), opacity: 1 }, { transform: at({ x: goal.x + (k === "a" ? -70 : 70), y: goal.y - 50 }, `rotate(${tilt * 4}deg) scale(.5)`), opacity: 0 }], { duration: 300, delay: 60, easing: "ease-in", fill: "both" }), () => el.remove());
-      // cuadrado de cinco completo
-      c.querySelectorAll(".row svg").forEach((g, n) => {
-        if (prev < (n + 1) * 5 && to >= (n + 1) * 5) g.animate([{ transform: "none", filter: "drop-shadow(0 0 0 #FF6A4D00)" }, { transform: "scale(1.16) rotate(4deg)", filter: "drop-shadow(0 0 10px #FF6A4D)" }, { transform: "none", filter: "drop-shadow(0 0 0 #FF6A4D00)" }], { duration: 620, delay: 260, easing: "ease-in-out" });
-      });
+  // Sumar: el número pega un salto y se prende el fósforo
+  const golpe = (k, prev, to) => {
+    const c = col(k), num = c.querySelector(".num"), goal = mid(num);
+    const o = document.createElement("div");
+    o.className = "onda"; o.style.left = goal.x + "px"; o.style.top = goal.y + "px";
+    document.body.append(o);
+    luego(o.animate([{ transform: "scale(.4)", opacity: 1 }, { transform: "scale(1.9)", opacity: 0 }], { duration: 420, easing: "ease-out" }), () => o.remove());
+    num.animate([{ transform: "scale(1)" }, { transform: "scale(1.38) rotate(-4deg)" }, { transform: "scale(.94)" }, { transform: "none" }], { duration: 340, easing: "ease-out" });
+    $("board").animate([{ transform: "none" }, { transform: "translate(-3px,3px)" }, { transform: "translate(3px,-2px)" }, { transform: "none" }], 170);
+    // cuadrado de cinco completo
+    c.querySelectorAll(".row svg").forEach((g, n) => {
+      if (prev < (n + 1) * 5 && to >= (n + 1) * 5) g.animate([{ transform: "none", filter: "drop-shadow(0 0 0 #FF6A4D00)" }, { transform: "scale(1.16) rotate(4deg)", filter: "drop-shadow(0 0 10px #FF6A4D)" }, { transform: "none", filter: "drop-shadow(0 0 0 #FF6A4D00)" }], { duration: 620, delay: 160, easing: "ease-in-out" });
     });
   };
   // Restar: la carta se cae del número
@@ -366,7 +355,7 @@ td:nth-child(2){color:var(--ink)}
     for (const k of ["a", "b"]) [...col(k).querySelectorAll(".row svg g")].filter(g => g.querySelector("circle")).forEach((g, n) => g.animate([{ opacity: 0, transform: "translate(0,-14px)" }, { opacity: 1, transform: "none" }], { duration: 220, delay: 200 + n * 28, fill: "backwards" }));
     [...$("abanico").children].forEach((im, n) => im.animate([{ transform: "translateY(-40px) rotate(180deg)", opacity: 0 }, { transform: "rotate(0deg)", opacity: 1, offset: .55 }, { transform: `rotate(${(n - 1) * 34}deg)`, offset: .8 }, { transform: `rotate(${(n - 1) * 24}deg)` }], { duration: 800, delay: 250 + n * 90, easing: "ease-out", fill: "backwards" }));
     // deja listas las cartas que más se usan
-    setTimeout(() => ["dorso", ...PALOS.flatMap(p => [1, 2, 3].map(n => `${n}-${p}`))].forEach(f => { new Image().src = `/cartas/img/${f}.webp`; }), 900);
+    setTimeout(() => ["dorso", ...PALOS.map(p => `1-${p}`)].forEach(f => { new Image().src = `/cartas/img/${f}.webp`; }), 900);
   };
 
   const act = (a, d) => {
@@ -378,10 +367,10 @@ td:nth-child(2){color:var(--ink)}
       if (to === i.p[k]) return;
       push(); s[k] = to; last = { k, from: i.p[k], to }; buzz(to === i.max ? [30, 60, 30] : 12);
       if (move) {
-        const btn = d.voz ? $("mic") : document.querySelector(`#pad [data-act=add][data-k=${k}][data-by="${by}"]`), from = mid(btn), prev = i.p[k];
-        fx.push(() => tirar(k, by, from, prev, to));
-        if (to === i.max) fx.push(() => setTimeout(fiesta, 380));
-        else if (i.max === 30 && prev < 15 && to >= 15 && !d.canto) fx.push(() => setTimeout(() => cantar("a las buenas", 0, true), 420));
+        const prev = i.p[k];
+        fx.push(() => golpe(k, prev, to));
+        if (to === i.max) fx.push(() => setTimeout(fiesta, 150));
+        else if (i.max === 30 && prev < 15 && to >= 15 && !d.canto) fx.push(() => setTimeout(() => cantar("a las buenas", 0, true), 150));
       } else bumped = k;
     } else if (a === "sub") {
       const k = d.k === "b" ? "b" : "a";
@@ -404,7 +393,6 @@ td:nth-child(2){color:var(--ink)}
       if (!prev) return;
       s = clean(JSON.parse(prev)) || s;
     } else return;
-    $("board").style.setProperty("--d", move ? ".4s" : "0s");
     render();
     fx.forEach(f => f());
   };
