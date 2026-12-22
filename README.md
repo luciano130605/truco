@@ -4,7 +4,7 @@ Anotador de truco para el celular, con el mismo diseño que el widget de iPhone:
 
 - Sumar 1, 2 o 3 puntos, restar, deshacer y empezar otra partida.
 - Nombres de los equipos editables.
-- Anotar dictando ("dos para nosotros", "truco para ellos", "me equivoqué").
+- Anotar por voz con el micrófono ("dos para nosotros", "truco para ellos", "me equivoqué"). En iPhone anda en Safari; no aparece si lo abrís como app de inicio o dentro de otra app.
 - Historial de partidas con las ganadas del mes.
 - Tabla de cuánto vale cada canto y botón con el valor de las cartas.
 - Pantalla siempre prendida, vibración y se instala como app.

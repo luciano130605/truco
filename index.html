@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Anotador de truco</title>
-<meta name="claude:search" content="Anotador de truco para dos equipos, Nosotros y Ellos, con los puntos dibujados como fósforos en cuadrados de cinco. Se juega a 15 o a 30, con malas y buenas, botones para sumar uno, dos o tres puntos, restar, deshacer y empezar otra partida. Se puede anotar dictando con el micrófono del teclado y ver el historial de partidas. Fondo oscuro con detalles naranjas, pensado para el celular, y guarda la partida en el navegador. Incluye una tabla de cuánto vale cada canto y un botón con el valor de las cartas para el truco y el envido.">
+<meta name="claude:search" content="Anotador de truco para dos equipos, Nosotros y Ellos, con los puntos dibujados como fósforos en cuadrados de cinco. Se juega a 15 o a 30, con malas y buenas, botones para sumar uno, dos o tres puntos, restar, deshacer y empezar otra partida. Se puede anotar por voz con el micrófono y ver el historial de partidas. Fondo oscuro con detalles naranjas, pensado para el celular, y guarda la partida en el navegador. Incluye una tabla de cuánto vale cada canto y un botón con el valor de las cartas para el truco y el envido.">
 <meta name="theme-color" content="#121212">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
@@ -91,10 +91,6 @@ td:nth-child(2){color:var(--ink)}
 .voice button.rec{border-color:var(--hot);background:var(--hot);color:var(--dark)}
 .voice p{margin:0;min-height:20px;font-size:14px;color:var(--sub);text-align:center}
 .voice p b{color:var(--ink)}
-.say{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
-.say input{height:52px;padding:0 16px;border:2px solid var(--line);border-radius:99px;background:#0c0c0c;color:var(--ink);font-family:inherit;font-size:16px}
-.say input:focus{outline:none;border-color:var(--hot)}
-.say button{height:52px;padding:0 20px;border:0;border-radius:99px;background:var(--ink);color:var(--dark);font-size:16px;font-weight:700}
 .month{display:flex;gap:10px;flex-wrap:wrap;margin:8px 0 4px}
 .month div{flex:1 1 120px;padding:12px 14px;border-radius:14px;background:var(--faint)}
 .month span{display:block;font-size:13px;color:var(--sub)}
@@ -140,10 +136,9 @@ dialog::backdrop{background:#000b}
   <p class="hint" id="hint"></p>
   <div class="board" id="board"></div>
   <div class="pad" id="pad"></div>
-  <div class="voice" id="voice">
-    <form class="say" id="sayForm"><input id="sayText" placeholder="Dictá: dos para nosotros" autocomplete="off" enterkeyhint="done" aria-label="Anotar dictando"><button type="submit">Anotar</button></form>
-    <button type="button" id="mic" hidden aria-label="Anotar por voz"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span id="micText">Anotar por voz</span></button>
-    <p id="heard">Tocá el campo y usá el micrófono del teclado. Por ejemplo: "dos para nosotros", "truco para ellos" o "me equivoqué".</p>
+  <div class="voice" id="voice" hidden>
+    <button type="button" id="mic" aria-label="Anotar por voz"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span id="micText">Anotar por voz</span></button>
+    <p id="heard">Tocá y decí, por ejemplo, "dos para nosotros", "truco para ellos" o "me equivoqué".</p>
   </div>
   <p class="tally" id="tally"></p>
   <section>
@@ -438,30 +433,47 @@ dialog::backdrop{background:#000b}
     heard.innerHTML = `"${said}". ${esc(cmd?.err || "No entendí.")}`;
     return false;
   };
-  $("sayForm").addEventListener("submit", e => {
-    e.preventDefault();
-    const inp = $("sayText"), t = inp.value.trim();
-    if (!t) return;
-    if (handle([t])) inp.value = "";
-  });
-  // En iPhone el reconocimiento de voz del navegador no anda bien: ahí se usa el dictado del teclado.
+  // Voz: el reconocimiento del navegador. En iPhone anda en Safari (no como app de inicio ni dentro de otras apps).
   const iOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-  if (Rec && !iOS) {
-    let rec = null;
+  const standalone = navigator.standalone === true || matchMedia("(display-mode: standalone)").matches;
+  const VKEY = KEY + "-voz";
+  let voiceOff = false; try { voiceOff = localStorage.getItem(VKEY) === "no"; } catch (e) {}
+  if (Rec && !(iOS && standalone) && !voiceOff) {
+    $("voice").hidden = false;
+    let rec = null, langs = ["es-AR", "es-US", "es-ES"], li = 0, timer = 0;
     const mic = $("mic"), micText = $("micText");
-    mic.hidden = false;
-    const stop = () => { mic.classList.remove("rec"); micText.textContent = "Anotar por voz"; rec = null; };
+    const hideVoice = msg => {
+      $("mic").hidden = true; heard.textContent = msg;
+      try { localStorage.setItem(VKEY, "no"); } catch (e) {}
+    };
+    const stop = () => { clearTimeout(timer); mic.classList.remove("rec"); micText.textContent = "Anotar por voz"; rec = null; };
+    const listen = () => {
+      let said = "", done = false;
+      const r = new Rec();
+      rec = r;
+      r.lang = langs[li]; r.interimResults = true; r.continuous = false; r.maxAlternatives = 3;
+      r.onresult = ev => {
+        const res = ev.results[ev.results.length - 1];
+        said = res[0].transcript;
+        if (res.isFinal && !done) { done = true; handle(Array.from(res).map(x => x.transcript)); try { r.stop(); } catch (e) {} }
+      };
+      r.onerror = ev => {
+        done = true;
+        if (ev.error === "language-not-supported" && li < langs.length - 1) { li++; stop(); listen(); return; }
+        if (ev.error === "service-not-allowed" && iOS) heard.textContent = "Para usar la voz, prendé el dictado en Ajustes > General > Teclado y que Safari pueda usar el micrófono.";
+        else if (ev.error === "not-allowed" || ev.error === "service-not-allowed") heard.textContent = "El navegador no dio permiso para el micrófono. Permitilo en los ajustes del sitio y probá de nuevo.";
+        else if (ev.error === "no-speech") heard.textContent = "No escuché nada. Tocá y hablá enseguida.";
+        else if (ev.error === "audio-capture") hideVoice("Este celular no deja usar el micrófono acá.");
+        else if (ev.error !== "aborted") heard.textContent = "No pude escuchar. Probá de nuevo.";
+      };
+      r.onend = () => { if (!done && said) { done = true; handle([said]); } if (rec === r) stop(); };
+      r.start();
+      mic.classList.add("rec"); micText.textContent = "Escuchando… tocá para cortar";
+      timer = setTimeout(() => { try { r.stop(); } catch (e) {} }, 7000);
+    };
     mic.addEventListener("click", () => {
       if (rec) { try { rec.stop(); } catch (e) {} return; }
-      try {
-        rec = new Rec();
-        rec.lang = "es-AR"; rec.interimResults = false; rec.maxAlternatives = 4; rec.continuous = false;
-        rec.onresult = ev => handle(Array.from(ev.results[0] || []).map(x => x.transcript));
-        rec.onerror = ev => { heard.textContent = ev.error === "not-allowed" || ev.error === "service-not-allowed" ? "El celular no dio permiso para usar el micrófono." : ev.error === "no-speech" ? "No escuché nada. Probá de nuevo." : "No pude escuchar. Probá de nuevo."; };
-        rec.onend = stop;
-        rec.start();
-        mic.classList.add("rec"); micText.textContent = "Escuchando… tocá para cortar";
-      } catch (e) { stop(); heard.textContent = "Este navegador no deja usar el micrófono acá."; }
+      try { listen(); } catch (e) { stop(); hideVoice("Este navegador no deja usar la voz acá."); }
     });
   }
 
