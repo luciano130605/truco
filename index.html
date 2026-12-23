@@ -68,6 +68,17 @@ h1{flex:1;margin:0;font-size:clamp(30px,8vw,44px);line-height:1.05;font-weight:7
 .btns .ring{width:52px;height:56px;border-radius:99px}
 .more{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .more button{height:44px;border:2px solid var(--line);border-radius:99px;background:none;font-size:16px;font-weight:600}
+.cantos{display:flex;align-items:center;gap:14px;padding:14px 16px;border:2px solid var(--line);border-radius:22px;text-decoration:none}
+.cantos:active{background:var(--faint)}
+.cantos .txt{flex:1;display:flex;flex-direction:column;gap:2px}
+.cantos b{font-size:16px}
+.cantos .txt span{font-size:13px;color:var(--sub)}
+.cantos>svg{flex:none;width:20px;height:20px;color:var(--sub)}
+.escalon{flex:none;display:flex;flex-direction:column;align-items:flex-start;gap:3px;width:40px}
+.escalon i{display:block;height:8px;border-radius:3px;background:var(--ink)}
+.escalon i:nth-child(1){width:100%;background:var(--hot)}
+.escalon i:nth-child(2){width:72%}
+.escalon i:nth-child(3){width:46%}
 .falta{margin-top:16px;padding:14px 16px 16px;border:2px solid var(--line);border-radius:22px}
 .falta[hidden]{display:none}
 .falta p{display:flex;align-items:baseline;gap:8px;margin:0 0 12px;font-size:15px;font-weight:600}
@@ -163,9 +174,7 @@ td:nth-child(2){color:var(--ink)}
     <div id="histBox"></div>
   </section>
   <section>
-    <h2>Cuánto vale cada canto</h2>
-    <div class="vals" id="vals"></div>
-    <p class="small">La falta vale lo que le falta para ganar al que va adelante. Con un canto no querido, el que cantó se lleva lo que ya estaba en juego. Las reglas cambian un poco según dónde se juegue.</p>
+    <a class="cantos" href="/cantos/"><span class="escalon" aria-hidden="true"><i></i><i></i><i></i></span><span class="txt"><b>Cuánto vale cada canto</b><span>Envido, truco y flor, querido y no querido</span></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a>
   </section>
   <section>
     <h2>Opciones</h2>
@@ -179,11 +188,6 @@ td:nth-child(2){color:var(--ink)}
 {
   const KEY = "truco-anotador-v1";
   const TEAMS = [["a", "Nosotros"], ["b", "Ellos"]];
-  const VALUES = [
-    ["Envido", [["Envido", "2", "1"], ["Real envido", "3", "1"], ["Envido, envido", "4", "2"], ["Envido, real envido", "5", "2"], ["Envido, envido, real envido", "7", "4"], ["Falta envido", "la falta", "1"]]],
-    ["Truco", [["Truco", "2", "1"], ["Retruco", "3", "2"], ["Vale cuatro", "4", "3"]]],
-    ["Flor", [["Flor", "3", "\u2014"], ["Contraflor", "6", "4"], ["Contraflor al resto", "la falta", "4"]]],
-  ];
   // Cada grupo: izquierda, arriba, derecha, abajo y el cruzado. La cabeza va al final.
   const STICKS = [[8, 86, 8, 16], [16, 8, 86, 8], [92, 14, 92, 84], [84, 92, 14, 92], [22, 78, 76, 24]];
   const ICON_MINUS = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 12h12"/></svg>';
@@ -601,7 +605,6 @@ td:nth-child(2){color:var(--ink)}
     });
   }
 
-  $("vals").innerHTML = VALUES.map(([title, rows]) => `<table><caption>${title}</caption><thead><tr><th>Canto</th><th>Querido</th><th>No querido</th></tr></thead><tbody>${rows.map(([a, q, n]) => `<tr><td>${a}</td><td>${q}</td><td>${n}</td></tr>`).join("")}</tbody></table>`).join("");
 
   const start = d => {
     let got = d && clean(d.s);

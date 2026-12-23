@@ -7,13 +7,13 @@ Anotador de truco para el celular, con el mismo diseño que el widget de iPhone:
 - Nombres de los equipos editables.
 - Anotar por voz con el micrófono ("dos para nosotros", "truco para ellos", "me equivoqué"). En iPhone anda en Safari; no aparece si lo abrís como app de inicio o dentro de otra app.
 - Historial de partidas con las ganadas del mes.
-- Tabla de cuánto vale cada canto.
+- Pantalla aparte (`/cantos/`) con cuánto vale cada canto en escalera: envido, truco y flor, querido y no querido, con los puntos dibujados en fósforos.
 - Pantalla aparte (`/cartas/`) con el valor de las cartas para el truco y el envido, con las cartas dibujadas. Tiene una mesa animada: en truco se tiran dos cartas y se ve cuál mata, y en envido se reparte una mano y se cuenta el tanto.
 - Al anotar, el número salta y se prende el fósforo; al empezar otra partida se mezcla el mazo. Se apaga en Opciones.
 - Al ganar llueven cartas, y los cantos anotados por voz aparecen en grande. Respeta la opción de reducir movimiento.
 - Pantalla siempre prendida, vibración y se instala como app.
 
-Son dos páginas sin dependencias, `index.html` y `cartas/index.html`; la partida se guarda en el navegador (localStorage).
+Son tres páginas sin dependencias, `index.html`, `cartas/index.html` y `cantos/index.html`; la partida se guarda en el navegador (localStorage).
 
 En producción: https://truco.lucianodelapena.com (Vercel, proyecto `truco`).
 
