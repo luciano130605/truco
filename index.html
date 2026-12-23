@@ -53,6 +53,10 @@ h1{flex:1;margin:0;font-size:clamp(30px,8vw,44px);line-height:1.05;font-weight:7
 .blk{margin-top:14px}
 .blk p{margin:0 0 6px;font-size:13px;color:var(--sub)}
 .blk p.on{color:var(--ink);font-weight:600}
+.sticks{margin:0 -8px;padding:0 8px 8px;border-radius:16px;cursor:pointer;-webkit-user-select:none;user-select:none;touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:background .15s}
+.sticks:active{background:var(--faint)}
+.sticks:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+.sticks[aria-disabled=true]{cursor:default;background:none}
 .row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(6px,2.5vw,14px)}
 .row svg{display:block;width:100%;height:auto;overflow:visible}
 .row line{stroke-linecap:round}
@@ -64,6 +68,13 @@ h1{flex:1;margin:0;font-size:clamp(30px,8vw,44px);line-height:1.05;font-weight:7
 .btns .ring{width:52px;height:56px;border-radius:99px}
 .more{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .more button{height:44px;border:2px solid var(--line);border-radius:99px;background:none;font-size:16px;font-weight:600}
+.falta{margin-top:16px;padding:14px 16px 16px;border:2px solid var(--line);border-radius:22px}
+.falta[hidden]{display:none}
+.falta p{display:flex;align-items:baseline;gap:8px;margin:0 0 12px;font-size:15px;font-weight:600}
+.falta p b{margin-left:auto;font-size:26px;line-height:1;color:var(--hot);font-variant-numeric:tabular-nums}
+.falta p span{font-size:13px;font-weight:400;color:var(--sub)}
+.falta div{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.falta button{height:44px;padding:0 10px;border:0;border-radius:99px;background:var(--faint);font-family:inherit;font-size:15px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .winrow{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) 56px;gap:8px}
 .winrow .ring{width:56px;height:56px}
 .tally{margin:18px 0 0;font-size:15px;color:var(--sub);text-align:center;min-height:21px}
@@ -141,6 +152,7 @@ td:nth-child(2){color:var(--ink)}
   <p class="hint" id="hint"></p>
   <div class="board" id="board"></div>
   <div class="pad" id="pad"></div>
+  <div class="falta" id="falta"></div>
   <div class="voice" id="voice" hidden>
     <button type="button" id="mic" aria-label="Anotar por voz"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span id="micText">Anotar por voz</span></button>
     <p id="heard">Tocá y decí, por ejemplo, "dos para nosotros", "truco para ellos" o "me equivoqué".</p>
@@ -160,7 +172,7 @@ td:nth-child(2){color:var(--ink)}
     <div class="opt" id="wakeRow" hidden><div>Pantalla siempre prendida<span>Mientras tengas la página abierta</span></div><button class="sw" id="wake" role="switch" aria-checked="false" aria-label="Pantalla siempre prendida"></button></div>
     <div class="opt" id="buzzRow" hidden><div>Vibrar al anotar<span>En los celulares que lo permiten</span></div><button class="sw" id="buzz" role="switch" aria-checked="true" aria-label="Vibrar al anotar"></button></div>
     <div class="opt"><div>Animaciones<span>Fósforos que se prenden, cartas al ganar y al mezclar</span></div><button class="sw" id="fx" role="switch" aria-checked="true" aria-label="Animaciones"></button></div>
-    <p class="tip">Tocá el nombre de un equipo para cambiarlo. Para tenerlo como app, en el iPhone tocá Compartir y después "Agregar a inicio".</p>
+    <p class="tip">Tocá los fósforos de un equipo para sumarle un punto, y su nombre para cambiarlo. Para tenerlo como app, en el iPhone tocá Compartir y después "Agregar a inicio".</p>
   </section>
 </main>
 <script>
@@ -244,7 +256,7 @@ td:nth-child(2){color:var(--ink)}
       return `<div class="${loser ? "lose" : ""}">
         <div class="top"><div class="who">${editing === k ? `<input id="name-${k}" maxlength="16" value="${label}" aria-label="Nombre del equipo" enterkeyhint="done">` : `<button class="name" data-act="rename" data-k="${k}" aria-label="Cambiar el nombre de ${label}">${label}</button>`}<span class="${winner ? "win" : ""}">${sub}</span></div>
         <div class="num ${winner ? "win" : ""} ${bumped === k ? "bump" : ""}" aria-live="polite" aria-label="${label}: ${p} puntos">${p}</div></div>
-        ${blocks}</div>`;
+        <div class="sticks" role="button" tabindex="${i.win ? -1 : 0}" data-k="${k}" aria-label="Sumar un punto a ${label}"${i.win ? ' aria-disabled="true"' : ""}>${blocks}</div></div>`;
     }).join("");
 
     $("pad").innerHTML = i.win
@@ -254,6 +266,12 @@ td:nth-child(2){color:var(--ink)}
           <button class="ring" data-act="sub" data-k="${k}" aria-label="Restar un punto a ${label}" ${i.p[k] === 0 ? "disabled" : ""}>${ICON_MINUS}</button>
           <div class="more">${[2, 3].map(by => `<button data-act="add" data-k="${k}" data-by="${by}" aria-label="Sumar ${by} puntos a ${label}">+${by}</button>`).join("")}</div>
         </div>`; }).join("");
+
+    // Falta envido: vale lo que le falta al que va adelante para ganar
+    const fv = Math.max(1, i.max - Math.max(i.p.a, i.p.b));
+    $("falta").hidden = !!i.win;
+    $("falta").innerHTML = i.win ? "" : `<p>Falta envido <span>${i.p.a === i.p.b ? "el que la gana, gana la partida" : "lo que le falta al que va adelante"}</span><b>${fv}</b></p>
+      <div>${TEAMS.map(([k]) => { const label = esc(name(k)); return `<button data-act="falta" data-k="${k}" aria-label="La falta envido es de ${label}: sumarle ${fv}">+${fv} ${label}</button>`; }).join("")}</div>`;
 
     const w = i.won;
     $("tally").innerHTML = w.a + w.b ? `Partidas ganadas: <b>${esc(name("a"))} ${w.a}</b>, <b>${esc(name("b"))} ${w.b}</b>` : "";
@@ -368,6 +386,11 @@ td:nth-child(2){color:var(--ink)}
         if (to === i.max) fx.push(() => setTimeout(fiesta, 150));
         else if (i.max === 30 && prev < 15 && to >= 15 && !d.canto) fx.push(() => setTimeout(() => cantar("a las buenas", 0, true), 150));
       } else bumped = k;
+    } else if (a === "falta") {
+      if (i.win) return;
+      const k = d.k === "b" ? "b" : "a", by = Math.max(1, i.max - Math.max(i.p.a, i.p.b));
+      cantar("falta envido", by);
+      return act("add", { k, by: String(by), canto: true });
     } else if (a === "sub") {
       const k = d.k === "b" ? "b" : "a";
       if (i.p[k] === 0) return;
@@ -394,8 +417,16 @@ td:nth-child(2){color:var(--ink)}
 
   document.addEventListener("click", e => {
     const b = e.target.closest("button[data-act]");
-    if (!b || b.disabled) return;
-    act(b.dataset.act, b.dataset);
+    if (b) { if (!b.disabled) act(b.dataset.act, b.dataset); return; }
+    // Tocar los fósforos de un equipo le suma un punto
+    const t = e.target.closest(".sticks");
+    if (t && t.getAttribute("aria-disabled") !== "true") act("add", { k: t.dataset.k, by: 1 });
+  });
+  document.addEventListener("keydown", e => {
+    const t = e.target.closest?.(".sticks");
+    if (!t || (e.key !== "Enter" && e.key !== " ")) return;
+    e.preventDefault();
+    if (t.getAttribute("aria-disabled") !== "true") act("add", { k: t.dataset.k, by: 1 });
   });
 
   const commit = keep => {
